@@ -938,10 +938,6 @@ struct Game {
         // Assisted brakes take priority even while a throttle key is still held.
         float brake = in.brake * (1.23f - .23f * in.brake);
         brakeDemand = brake;
-        // ABS releases pressure as steering demand grows, keeping both
-        // forces inside the same grip budget. Straight stops retain full bite.
-        if (braking != 2)
-            brake = min(brake, TrackCar::brakeRoom(mixf(.70f, .55f, smooth((v0 - 18.f) / 21.f)) * fabsf(steer)));
         float lockup = braking == 2 ? sat((brake - .84f) * 7) * sat(v0 / 10) : 0;
         bool gravel = (mode ? track : hit.r) == Outback && !off;
         float surface = off ? .66f : gravel ? .81f : 1.f;

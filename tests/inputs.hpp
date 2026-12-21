@@ -395,13 +395,6 @@ int checkInputs() {
             return wrap(game.yaw - game.slip - start) * 180 / kPi;
         };
         float low = turn(18, 0), mid = turn(35, 0), fast = turn(54, 0), brake = turn(35, 1);
-        [pad.leftThumbstick setValueForXAxis:1 yAxis:0];
-        float coast = turn(35, 0), trail = turn(35, 1);
-        game.braking = 2;
-        float locked = turn(35, 1);
-        game.braking = 1;
-        assert(trail > .58f * coast && trail < .86f * coast && trail > 2 * locked);
-        [pad.leftThumbstick setValueForXAxis:.54f yAxis:0];
         assert(low > mid && mid > fast && mid > brake && brake > mid * .7f);
         if (!car)
             fprintf(stderr,
