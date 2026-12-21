@@ -1,0 +1,74 @@
+Kaze engine samples
+Derived from recordings on Wikimedia Commons.
+Changes include excerpts, mono conversion, filtering, crossfades, pitch shifting and mixing.
+Some vehicles use related engines or other trims. Licenses below apply to the corresponding audio.
+CC BY 3.0  https://creativecommons.org/licenses/by/3.0/
+CC BY-SA 3.0  https://creativecommons.org/licenses/by-sa/3.0/
+
+911 GT3 RS  /  Supercars67 (YouTube)  /  CC BY 3.0  /  107.43 s, 36.14 s
+Porsche_911_GT3_RS_-_engine_and_exhaust_sound_(YouTube_1t2wz1iLHJ4).opus
+https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_RS_-_engine_and_exhaust_sound_(YouTube_1t2wz1iLHJ4).opus
+
+Miata  /  Ride in Japan (YouTube)  /  CC BY 3.0  /  527.79 s, 323.37 s
+Mazda_MX-5_Miata_-_engine_and_exhaust_sound_(YouTube_wKeTXxwpkS0).opus
+https://commons.wikimedia.org/wiki/File:Mazda_MX-5_Miata_-_engine_and_exhaust_sound_(YouTube_wKeTXxwpkS0).opus
+
+Huracan EVO  /  FiExhaust (YouTube)  /  CC BY 3.0  /  120.00 s, 316.00 s
+Lamborghini_Huracan_Performante_-_engine_and_exhaust_sound_(YouTube_mgrAYKhz5gM).opus
+https://commons.wikimedia.org/wiki/File:Lamborghini_Huracan_Performante_-_engine_and_exhaust_sound_(YouTube_mgrAYKhz5gM).opus
+
+GR86  /  M4C477 (YouTube)  /  CC BY 3.0  /  43.31 s, 29.74 s
+Subaru_BRZ_-_engine_and_exhaust_sound_(YouTube_YtkrB7Hcv7A).opus
+https://commons.wikimedia.org/wiki/File:Subaru_BRZ_-_engine_and_exhaust_sound_(YouTube_YtkrB7Hcv7A).opus
+
+GR Supra  /  Fabio Rojas Pichardo (YouTube)  /  CC BY 3.0  /  28.90 s, 5.59 s
+Toyota_Supra_(A80)_-_engine_and_exhaust_sound_(YouTube_YlRjnMnHRO4).opus
+https://commons.wikimedia.org/wiki/File:Toyota_Supra_(A80)_-_engine_and_exhaust_sound_(YouTube_YlRjnMnHRO4).opus
+
+Mustang GT  /  Cestni dirkač (YouTube)  /  CC BY 3.0  /  126.51 s, 103.72 s
+Ford_Mustang_GT_(S550)_-_engine_and_exhaust_sound_(YouTube_2ceiDjGgpI8).opus
+https://commons.wikimedia.org/wiki/File:Ford_Mustang_GT_(S550)_-_engine_and_exhaust_sound_(YouTube_2ceiDjGgpI8).opus
+
+M4 CSL  /  FiExhaust (YouTube)  /  CC BY 3.0  /  23.30 s, 12.10 s
+BMW_M3_(G80)_Competition_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_qv_a5bJeFPg).opus
+https://commons.wikimedia.org/wiki/File:BMW_M3_(G80)_Competition_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_qv_a5bJeFPg).opus
+
+GT-R  /  FiExhaust (YouTube)  /  CC BY 3.0  /  167.08 s, 168.36 s
+Nissan_GT-R_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_FC-YlgfD7sc).opus
+https://commons.wikimedia.org/wiki/File:Nissan_GT-R_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_FC-YlgfD7sc).opus
+
+C8  /  Gripforce Clutches (YouTube)  /  CC BY 3.0  /  56.87 s, 37.29 s
+Chevrolet_Corvette_Stingray_-_engine_and_exhaust_sound_(YouTube_TiObDdbrbOs).opus
+https://commons.wikimedia.org/wiki/File:Chevrolet_Corvette_Stingray_-_engine_and_exhaust_sound_(YouTube_TiObDdbrbOs).opus
+
+R8  /  FiExhaust (YouTube)  /  CC BY 3.0  /  399.15 s, 126.50 s
+Lamborghini_Huracan_Performante_-_engine_and_exhaust_sound_(YouTube_mgrAYKhz5gM).opus
+https://commons.wikimedia.org/wiki/File:Lamborghini_Huracan_Performante_-_engine_and_exhaust_sound_(YouTube_mgrAYKhz5gM).opus
+
+F8  /  NOVITEC (YouTube)  /  CC BY 3.0  /  110.63 s, 44.20 s
+Ferrari_F8_with_Novitec_exhaust_-_engine_and_exhaust_sound_(YouTube_zxmRaTKcJek).opus
+https://commons.wikimedia.org/wiki/File:Ferrari_F8_with_Novitec_exhaust_-_engine_and_exhaust_sound_(YouTube_zxmRaTKcJek).opus
+
+720S  /  Supercars67 (YouTube)  /  CC BY 3.0  /  31.53 s, 104.36 s
+McLaren_720S_with_Novitec_exhaust_-_engine_and_exhaust_sound_(YouTube_XfgP-gX7KNg).opus
+https://commons.wikimedia.org/wiki/File:McLaren_720S_with_Novitec_exhaust_-_engine_and_exhaust_sound_(YouTube_XfgP-gX7KNg).opus
+
+P1  /  Alfisti J (YouTube)  /  CC BY 3.0  /  83.63 s, 81.07 s
+McLaren_P1_-_engine_and_exhaust_sound_(YouTube_M1xuT1ue10c).opus
+https://commons.wikimedia.org/wiki/File:McLaren_P1_-_engine_and_exhaust_sound_(YouTube_M1xuT1ue10c).opus
+
+LaFerrari  /  Erwin Lindsen (YouTube)  /  CC BY 3.0  /  23.10 s, 111.50 s
+Ferrari_LaFerrari_-_engine_and_exhaust_sound_(YouTube_miX50gTQndk).opus
+https://commons.wikimedia.org/wiki/File:Ferrari_LaFerrari_-_engine_and_exhaust_sound_(YouTube_miX50gTQndk).opus
+
+Chiron  /  aTOz (YouTube)  /  CC BY 3.0  /  17.32 s, 29.70 s
+Bugatti_Chiron_-_engine_and_exhaust_sound_(YouTube_BtBU0O3j_ZE).opus
+https://commons.wikimedia.org/wiki/File:Bugatti_Chiron_-_engine_and_exhaust_sound_(YouTube_BtBU0O3j_ZE).opus
+
+M3 E92  /  Ed Pond (Edvvc)  /  CC BY-SA 3.0  /  3.95 s, 1.98 s
+BMW_M3_GT2_(2010).ogg
+https://commons.wikimedia.org/wiki/File:BMW_M3_GT2_(2010).ogg
+
+M4 F82  /  FiExhaust (YouTube)  /  CC BY 3.0  /  17.12 s, 49.55 s
+BMW_M4_GTS_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_bigVKnaP69Q).opus
+https://commons.wikimedia.org/wiki/File:BMW_M4_GTS_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_bigVKnaP69Q).opus
