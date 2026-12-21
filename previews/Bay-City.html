@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kaze Australia · Bay City</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:24px 4vw 44px;max-width:1410px;background:#101518;color:#f5f5f4;font:16px/1.4 system-ui}
+header,nav,.foot{display:flex;align-items:center;justify-content:space-between;gap:.6em;flex-wrap:wrap}
+b{font-size:24px;letter-spacing:-1.6px;font-weight:1000;font-style:italic}
+b:before{content:"";display:inline-block;width:22px;height:18px;background:repeating-linear-gradient(90deg,#deff52 0 5px,transparent 5px 8px);transform:skew(-24deg);margin-right:10px}
+small{font-size:12px;letter-spacing:2px;color:#d9e1da;font-weight:700}
+nav{justify-content:flex-start;margin:18px 0}
+button,a{font:inherit;color:inherit;text-decoration:none;background:transparent;border:1px solid #515858;border-radius:5px;padding:7px 14px;cursor:pointer}
+button:hover,a:hover{border-color:#deff52}
+button[aria-pressed=true]{color:#121816;background:#deff52;border-color:#deff52;font-weight:600}
+figure{aspect-ratio:16/9;margin:0;position:relative;overflow:hidden;--divider:47%;border-radius:6px}
+img,input{display:block;width:100%;height:100%;position:absolute;inset:0;margin:0}
+#old{clip-path:inset(0 calc(100% - var(--divider)) 0 0)}
+span{position:absolute;top:4%;letter-spacing:1.3px;font-size:12px;font-weight:800;background:#0c1014d9;padding:5px 11px;border-radius:3px}
+#bar{position:absolute;top:0;height:100%;left:var(--divider);border-left:2px solid white;filter:drop-shadow(0 0 4px #101411)}
+#bar:after{content:"↔";display:grid;place-items:center;position:absolute;top:50%;left:-1px;transform:translate(-50%,-50%);border-radius:50%;width:42px;height:42px;color:#122;background:white;font-weight:800;font-size:22px}
+input{opacity:0;cursor:ew-resize}
+figure:focus-within{outline:2px solid #deff52;outline-offset:4px}
+.foot{margin-top:14px;color:#bac4c8;font-size:14px}
+a{color:#deff52}
+@media(max-width:650px){body{padding:14px}nav,button,.foot{font-size:13px}button{padding:6px}span{font-size:10px}#bar:after{height:28px;width:28px}}
+</style>
+<header><b>KAZE</b><small>AUSTRALIA &nbsp; / &nbsp; BUILD 10</small></header>
+<nav aria-label="View">
+<button aria-pressed="true" data-view="0 boulevard">Bay City</button>
+<button aria-pressed="false" data-view="1 traffic">Traffic</button>
+<button aria-pressed="false" data-view="3 shops">Shopfronts</button>
+<button aria-pressed="false" data-view="5 bridge">South Freeway</button>
+</nav>
+<figure>
+<img id="fresh" src="boulevard.jpg" alt="New Ultra graphics">
+<img id="old" src="prior-0.jpg" alt="Previous scenery and traffic">
+<span style="left:2%">BEFORE</span><span style="right:2%;color:#deff52">BUILD 10</span>
+<div id="bar"></div>
+<input type="range" value="47" min="0" max="100" aria-label="Amount of previous image visible">
+</figure>
+<div class="foot"><div>Drag the divider or use the arrow keys. Both views use the same camera and traffic positions.</div><a href="Bay-City-Build-10.mp4">▶ &nbsp; Watch the drive &nbsp; · &nbsp; 12s</a></div>
+<script>
+const range=document.querySelector('input'),figure=document.querySelector('figure')
+range.oninput=()=>figure.style.setProperty('--divider',range.value+'%')
+const buttons=document.querySelectorAll('button')
+buttons.forEach(button=>button.onclick=()=>{
+ const [id,name]=button.dataset.view.split(' ')
+ document.querySelector('#fresh').src=name+'.jpg'
+ document.querySelector('#old').src='prior-'+id+'.jpg'
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(button===b)))
+})
+</script>
+</html>
