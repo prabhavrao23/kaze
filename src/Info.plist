@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+ <key>CFBundleIconFile</key><string>Kaze</string>
+ <key>CFBundleName</key><string>Kaze</string>
+ <key>CFBundleDisplayName</key><string>Kaze Australia</string>
+ <key>CFBundleExecutable</key><string>Kaze</string>
+ <key>CFBundleIdentifier</key><string>local.kaze.motorclub</string>
+ <key>CFBundlePackageType</key><string>APPL</string>
+ <key>CFBundleShortVersionString</key><string>3.2</string>
+ <key>CFBundleVersion</key><string>12</string>
+ <key>LSMinimumSystemVersion</key><string>14.0</string>
+ <key>NSHighResolutionCapable</key><true/>
+ <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+ <key>NSPrincipalClass</key><string>NSApplication</string>
+</dict></plist>

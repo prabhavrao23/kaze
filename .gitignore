@@ -1,0 +1,10 @@
+.build/
+.DS_Store
+frame*.png
+EpicGamesLauncher.dmg
+
+*.app/
+*.zip
+*.dmg
+*.dSYM/
+.env*
