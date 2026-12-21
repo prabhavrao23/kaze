@@ -245,6 +245,7 @@ static bool checkWindow = false;
     double last, accum, measure;
     double syncTestStart;
     bool syncEnabled, drawQueued;
+    CADisplayLink *screenLink;
     id<MTLTexture> latestFrame;
     bool acquiring;
     NSUInteger presented, testPresented;
@@ -275,7 +276,13 @@ static bool checkWindow = false;
     else
         dispatch_async(dispatch_get_main_queue(), draw);
 }
+- (void)displayTick:(CADisplayLink *)link {
+    if (link == screenLink && [self canRender])
+        [self.view draw];
+}
 - (void)applySync {
+    [screenLink invalidate];
+    screenLink = nil;
     syncEnabled = game.vsync;
     self.view.paused = YES;
     self.view.enableSetNeedsDisplay = NO;
@@ -284,12 +291,26 @@ static bool checkWindow = false;
     ((CAMetalLayer *)self.view.layer).displaySyncEnabled = syncEnabled;
     NSScreen *screen = self.window.screen ?: NSScreen.mainScreen;
     NSInteger hz = screen.maximumFramesPerSecond;
+    NSNumber *number = screen.deviceDescription[@"NSScreenNumber"];
+    if (number) {
+        CGDisplayModeRef mode = CGDisplayCopyDisplayMode(number.unsignedIntValue);
+        if (mode) {
+            double activeHz = CGDisplayModeGetRefreshRate(mode);
+            if (activeHz >= 1)
+                hz = lround(activeHz);
+            CGDisplayModeRelease(mode);
+        }
+    }
     self.view.preferredFramesPerSecond = hz > 0 ? hz : 60;
     frames = 0;
     engine.fps = measure = 0;
-    if (syncEnabled)
-        self.view.paused = NO;
-    else
+    if (syncEnabled) {
+        // Follow the window's display even when the built-in panel runs at 60 Hz.
+        screenLink = [self.view displayLinkWithTarget:self selector:@selector(displayTick:)];
+        if (hz > 0)
+            screenLink.preferredFrameRateRange = CAFrameRateRangeMake(MIN(30, hz), hz, hz);
+        [screenLink addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+    } else
         [self queueFrameAfter:0];
 }
 // WindowServer can withhold drawables until the next display refresh even
@@ -611,7 +632,7 @@ static bool checkWindow = false;
                     engine.image.width < 500 || engine.image.height < 300)
                     exit(4);
                 if (((CAMetalLayer *)view.layer).displaySyncEnabled != game.vsync ||
-                    view.paused == game.vsync)
+                    !view.paused || (screenLink != nil) != game.vsync)
                     exit(7);
                 ++testFrame;
                 if (testFrame <= 64 && testFrame % 8 == 0) {
