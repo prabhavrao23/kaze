@@ -191,8 +191,11 @@ void events(Game &g) {
         g.elapsed += g.lap() == 2 ? .9f : 1.15f;
         float start = g.lapStart;
         g.tick(1.f / 120);
-        if (i % g.lapGates() == 0)
+        if (i % g.lapGates() == 0) {
             best = min(best, g.elapsed - start);
+            assert(g.myTimes.done == i / g.lapGates());
+            assert(g.best[g.car][g.track] == best && g.myTimes.fastest() == best);
+        }
         if (i < g.gates())
             assert(g.screen == Drive && g.gate == i + 1);
     }
@@ -208,7 +211,38 @@ void events(Game &g) {
     assert(g.bots.empty());
     puts("Menu, multiple laps, recovery, units and best-lap checks passed.");
 }
+void timedField() {
+    Game g;
+    g.mode = 1;
+    g.laps = 3;
+    g.track = RouteCount + 2;
+    g.start();
+    g.countdown = 0;
+    for (int i = 0; i < 120 * 180; ++i)
+        g.advanceField(1.f/120, (i+1)/120., false);
+    for (auto &b : g.bots) assert(b.timing.done == 1);
+    g.myTimes.cross(120);
+    g.myTimes.cross(237);
+    g.myTimes.cross(354);
+    g.elapsed = g.finishClock = 354;
+    g.screen = Results;
+    // Give the remaining field the same simulated clock it had on track.
+    for (int i = 180*120; i < 354*120; ++i)
+        g.advanceField(1.f/120, (i+1)/120., false);
+    for (int i = 0; i < 500 && !g.fieldDone; ++i) g.tick(1.f/120);
+    assert(g.fieldDone);
+    float previous = 0;
+    for (int id : g.standings()) {
+        auto &log = g.times(id);
+        assert(log.done == 3 && log.total >= previous && log.fastest() > 80);
+        assert(fabsf(accumulate(log.splits.begin(), log.splits.end(), 0.f) - log.total) < .001f);
+        previous = log.total;
+    }
+    g.start();
+    assert(!g.myTimes.done && !g.bots.front().timing.done);
+}
 int main() {
+    timedField();
     Game g;
     events(g);
     g.laps = 1;

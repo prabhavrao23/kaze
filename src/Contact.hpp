@@ -200,7 +200,7 @@ bool vehicleContact(AutoCar &b, P old, P previous) {
 }
 void updateBots(float dt, P old) {
     if (mode == 1) {
-        grid.run(bots, route(), progress, pos, speed, dt, finish(), true, nonContact());
+        advanceField(dt, elapsed, true);
         place = 1;
     }
     bool contact = false, nearMiss = false;

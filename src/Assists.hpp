@@ -105,6 +105,8 @@ struct Moment {
         overrideTime;
     int gate, gear, place, score, passes;
     vector<AutoCar> bots;
+    LapLog times;
+    bool record;
 };
 deque<Moment> history;
 float recordTime = 0;
@@ -129,6 +131,9 @@ bool replay(float dt) {
                     a.offTimer, a.missTimer, a.brakeDemand, a.chain, a.wheelRotation, a.shift, a.overrideTime,
                     a.gate, a.gear, a.place, a.score, a.passes);
             bots = std::move(a.bots);
+            myTimes = a.times;
+            newBest = a.record;
+            fieldDone = false;
             history.pop_back();
             hit = w.nearPoint(pos);
             impact = reverseDelay = grid.passFlash = grid.tow = grid.sideLeft = grid.sideRight = 0;
@@ -150,7 +155,7 @@ bool replay(float dt) {
                            elapsed,      progress,  lapStart,    personalLap, damage,        wear,
                            offTimer,     missTimer, brakeDemand, chain,       wheelRotation, shift,
                            overrideTime, gate,      gear,        place,       score,         grid.overtakes,
-                           bots});
+                           bots, myTimes, newBest});
     }
     return false;
 }

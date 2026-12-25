@@ -186,7 +186,7 @@ int test() {
                             game.in.turn = n < 31 ? .94f : -.39f;
                             game.in.hand = n < 25;
                         } else
-                            game.in.brake = 1;
+                            game.in.hand = true;
                         game.tick(1.f / 120);
                     }
                 } else if (j == 5 || j == 6 || j == 7) {
@@ -295,8 +295,12 @@ int test() {
 #include "../tests/baydrive.hpp"
 #include "App.hpp"
 #include "../tests/inputs.hpp"
+#include "../tests/timing.hpp"
 int main(int argc, char **argv) {
     @autoreleasepool {
+        if (argc == 4 && !strcmp(argv[1], "--settings-check"))
+            return settingsCheck(argv[2], argv[3]);
+        if (argc > 1 && !strcmp(argv[1], "--timing-preview")) return timingPreview();
         if (argc > 1 && !strcmp(argv[1], "--pace"))
             return pacedTest();
         if (argc > 1 && !strcmp(argv[1], "--ultra-pace"))

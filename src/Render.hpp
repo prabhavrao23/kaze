@@ -561,6 +561,30 @@ struct Render {
                 }
             }
         hud.draw(g, aspect, fps);
+        if (g.screen == Drive && g.mode == 1 && g.bots.size() == rivals) {
+            // Prioritise race leaders when nameplates would overlap.
+            auto order = g.standings();
+            array<P, rivals> placed;
+            int count = 0;
+            for (int id : order) {
+                if (id == rivals) continue;
+                auto &b = g.bots[id];
+                V delta = ground(b.pos, cars[b.type].height + .64f) - eye;
+                float z = simd_dot(delta, front);
+                if (b.d >= g.finish() || z < 3 || z > 72) continue;
+                P p = pt(hud.W/2 + 450 * simd_dot(delta, right)/(z*fov),
+                         450 - 450 * simd_dot(delta, vert)/(z*fov));
+                if (p.x < 65 || p.x > hud.W - 65 || p.y < 172 || p.y > 680 ||
+                    (g.showTiming && p.x < 527 && p.y < 540)) continue;
+                bool clear = true;
+                for (int k = 0; k < count; k++)
+                    if (fabsf(placed[k].x-p.x) < 104 && fabsf(placed[k].y-p.y) < 26) clear = false;
+                if (!clear) continue;
+                placed[count++] = p;
+                hud.rect(p.x - 48, p.y - 11, 96, 22, color(0x081423, .78));
+                hud.label(g.drivers[id], p.x, p.y, 15, white, 1, .5);
+            }
+        }
     }
     id<MTLCommandBuffer> draw(Game &g, id<MTLTexture> dest, id<CAMetalDrawable> drawable = nil) {
         dispatch_semaphore_wait(available, DISPATCH_TIME_FOREVER);

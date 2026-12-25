@@ -9,7 +9,18 @@ struct Motor {
     static constexpr unsigned frames = 16384;
     int16_t recordings[CarCount][2][frames] = {};
     bool hasAudio = false;
-    float sourcePhase[2] = {0, 6543}, otherPhase = 0;
+    float idlePhase = 0;
+    unsigned rotations = 0, rivalRotations = 0;
+    // Paired with scripts/steady_load.py. Both sound layers share crank
+    // angle, so their partials cannot drift in and out of phase at speed.
+    static constexpr unsigned cycles[] = {41,43,25,39,28,31,23,27,34,30,22,29,26,24,27,24,24};
+    static_assert(size(cycles) == CarCount);
+    float loaded(int type, unsigned turns, float angle) const {
+        float pos = ((turns % cycles[type]) + angle) * (float(frames) / cycles[type]);
+        unsigned i = unsigned(pos);
+        auto &x = recordings[type][1];
+        return mixf(x[i & (frames - 1)], x[(i + 1) & (frames - 1)], pos - i) / 32768.f;
+    }
     atomic<int> rivalType{0};
     bool loadRecordings() {
         NSString *path = [NSBundle.mainBundle pathForResource:@"engines" ofType:@"pcm"];
@@ -98,12 +109,6 @@ struct Motor {
         float bore = inTunnel;
         float target = rpm, load = gas, spd = mph, squeal = skid, gain = volume, pass = passing, where = pan,
               cabin = inside, dirt = rough;
-        // Calibrate the brighter loop to the principal recorded order.
-        // The flat six sits near 357 Hz, the E92 trackside V8 near 285 Hz,
-        // and the F82 recording carries a strong second harmonic at 414 Hz.
-        static constexpr float highRatios[CarCount] = {1.26f, 1.22f, 1.58f, 1.12f, 1.47f, 1.53f,
-                                                       1.65f, 1.48f, 1.55f, 1.68f, 1.47f, 1.65f,
-                                                       1.43f, 1.64f, 1.58f, 1.92f, 1.82f};
         float otherPitch = rivalFrequency, otherLevel = rivalLevel, otherBalance = rivalPan;
         if (burst.exchange(0))
             pop = .7;
@@ -125,7 +130,7 @@ struct Motor {
             flutter += (n - flutter) * .002f * rate;
             float crank = rev / 60 * (1 + flutter * .046f);
             phase += crank * dt * .5f;
-            phase -= floorf(phase);
+            if (phase >= 1) { phase -= 1; ++rotations; }
             float p = phase * 2 * kPi;
             float cylinders = cars[type].cylinders;
             float fire = p * cylinders;
@@ -157,9 +162,8 @@ struct Motor {
                 float fraction = sat(rev / cars[type].redline);
                 float blend = smooth((fraction - .29f) * 1.91f + .19f * throttle);
                 float normal = 24000 * dt * (1 + .028f * flutter);
-                float a = sampleBank(type, 0, sourcePhase[0], normal * (.29f + fraction * 1.38f));
-                float b = sampleBank(type, 1, sourcePhase[1],
-                                     normal * (.11f + fraction * (highRatios[type] - .11f)));
+                float a = sampleBank(type, 0, idlePhase, normal * (.29f + fraction * 1.38f));
+                float b = loaded(type, rotations, phase);
                 float real = (a * (1 - blend) + b * blend) * (1 + blend * (1 - blend) * 1.3f);
                 float level = .19f + .40f * throttle + .17f * fraction;
                 motor = motor * .46f + real * level;
@@ -195,15 +199,13 @@ struct Motor {
             rivalPitch += (otherPitch - rivalPitch) * dt * 17;
             rivalGain += (otherLevel - rivalGain) * dt * 13;
             rivalBalance += (otherBalance - rivalBalance) * dt * 14;
-            rivalPhase += rivalPitch * dt * .5f;
-            rivalPhase -= floorf(rivalPhase);
-            float angle = rivalPhase * 2 * kPi;
+            rivalPhase += rivalPitch * dt / cars[otherType].cylinders;
+            if (rivalPhase >= 1) { rivalPhase -= 1; ++rivalRotations; }
+            float angle = rivalPhase * kPi * cars[otherType].cylinders;
             float rival = rivalGain * (cabin ? .062f : .113f) *
                           (.74f * sinf(2 * angle) + .41f * sinf(angle) + .36f * sinf(4 * angle) + mid * .37f);
             if (hasAudio && rivalGain > .001f) {
-                float fraction =
-                    sat(rivalPitch * 120 / (cars[otherType].redline * cars[otherType].cylinders));
-                float r = sampleBank(otherType, 1, otherPhase, 24000 * dt * (.36f + .99f * fraction));
+                float r = loaded(otherType, rivalRotations, rivalPhase);
                 rival = .52f * rival + r * rivalGain * (cabin ? .087f : .163f);
             }
             float sample = rival + motor + (1 - .61f * grit) * skidTone + track + transient + gravel + rush;

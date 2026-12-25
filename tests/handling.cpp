@@ -190,10 +190,15 @@ void effects(Game &g) {
     g.track = Freeway;
     g.car = E92;
     g.start();
+    g.in = {};
     g.in.gas = g.in.brake = 1;
+    advanceCar(g, 100);
+    assert(g.tires.burn == 0 && g.speed == 0);
+    g.in.brake = 0;
+    g.in.hand = true;
     advanceCar(g, 160);
     assert(g.tires.spin > .9f && g.speed == 0 && g.rpm > 6900 && g.skids.size() >= 2 && !g.smoke.empty());
-    g.in.brake = 0;
+    g.in.hand = false;
     advanceCar(g, 120);
     assert(g.speed > 6 && g.tires.spin < .15f);
     for (float sign : {-1.f, 1.f}) {

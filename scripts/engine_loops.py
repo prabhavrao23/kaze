@@ -9,6 +9,7 @@ from pathlib import Path
 import json
 import numpy as np
 import soundfile as sf
+from steady_load import steady_load
 
 root = Path('.build/engines')
 # Curated low and high load sections in seconds. Keep narration, intros and music
@@ -67,12 +68,12 @@ def excerpt(x, rate, time, harmonic):
     return (np.tanh(y / (y.std()*2.4)) * 30000).astype('<i2')
 
 credits = ['Kaze engine samples', 'Derived from recordings on Wikimedia Commons.',
-           'Changes include excerpts, mono conversion, filtering, crossfades, pitch shifting and mixing.',
+           'Changes include excerpts, mono conversion, filtering, crossfades, pitch shifting, engine order alignment and mixing.',
            'Some vehicles use related engines or other trims. Licenses below apply to the corresponding audio.',
            'CC BY 3.0  https://creativecommons.org/licenses/by/3.0/',
            'CC BY-SA 3.0  https://creativecommons.org/licenses/by-sa/3.0/']
 with open('assets/engines.pcm','wb') as dest:
-    for car, i, low, high in edits:
+    for index, (car, i, low, high) in enumerate(edits):
         info = json.loads(Path('scripts/engine_sources.json').read_text())[str(i)]
         source = root / info['name']
         if not source.is_file():
@@ -82,7 +83,8 @@ with open('assets/engines.pcm','wb') as dest:
         partials = {17:(253,285),18:(0,414),19:(0,140),5:(193,181),8:(140,200),
                     1:(350,380),0:(352,357),10:(161,252),11:(214,337)}
         for timestamp, harmonic in zip((low,high),partials.get(i,(0,0))):
-            dest.write(excerpt(x,rate,timestamp,harmonic).tobytes())
+            clip = excerpt(x, rate, timestamp, harmonic)
+            dest.write((steady_load(clip, index) if timestamp == high else clip).tobytes())
         credits += ['',f"{car}  /  {info['by']}  /  {info['license']}  /  {low:.2f} s, {high:.2f} s",
                     info['name'],'https://commons.wikimedia.org/wiki/File:'+info['name']]
         print(car, low, high,flush=True)

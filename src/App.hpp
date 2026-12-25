@@ -49,6 +49,7 @@ struct Controls {
         button(6, pad.buttonB.pressed, drive ? ShiftUp : Back);
         button(7, pad.buttonX.pressed, drive ? ShiftDown : Configure);
         button(8, pad.rightShoulder.pressed, g.screen == Garage ? Camera : Reset);
+        button(12, pad.buttonOptions.pressed, Timing);
         button(11, pad.leftShoulder.pressed, PowerMode);
         if (g.screen == Garage)
             button(10, pad.rightThumbstickButton.pressed, Telemetry);
@@ -68,6 +69,9 @@ struct Controls {
         if (!pressed)
             return;
         switch (k) {
+        case 48:
+            game.act(Timing);
+            break;
         case 36:
         case 76:
             game.act(Confirm);
@@ -232,6 +236,24 @@ static bool draggingVolume = false;
     game.in.clutch = keys[56];
 }
 @end
+// Keep transient UI state out of the saved garage selection.
+using Selection = array<int, 8>;
+static Selection selection(const Game &g) {
+    return {g.car, g.mode, g.track, g.laps, g.cockpit, g.muted, g.showTiming, g.destination};
+}
+static void restoreSelection(Game &g, NSArray *a) {
+    if (a.count != Selection{}.size()) return;
+    for (id n in a) if (![n isKindOfClass:NSNumber.class]) return;
+    g.car = clamp([a[0] intValue], 0, CarCount - 1);
+    g.mode = clamp([a[1] intValue], 0, 2);
+    g.track = clamp([a[2] intValue], 0, (g.mode ? trackCount : RouteCount) - 1);
+    g.laps = clamp([a[3] intValue], 1, 3);
+    g.cockpit = [a[4] boolValue];
+    g.muted = [a[5] boolValue];
+    g.showTiming = [a[6] boolValue];
+    g.destination = clamp([a[7] intValue], 0, int(RouteCount) - 1);
+}
+static NSUserDefaults *preferences;
 @interface Host : NSObject <NSApplicationDelegate, MTKViewDelegate, NSWindowDelegate>
 @property(strong) NSWindow *window;
 @property(strong) DriveView *view;
@@ -250,10 +272,130 @@ static bool checkWindow = false;
     bool acquiring;
     NSUInteger presented, testPresented;
     int frames;
-    BOOL saved;
+    bool cursorHidden;
+    Selection previous;
+    array<int, Game::settingCount + CarCount> cachedAssists;
+    bool haveAssists;
     int savedVolume;
     bool savedMetric, savedFPS, savedBoost, savedSync;
     int savedTraffic, savedQuality;
+}
+- (void)hidePointer:(BOOL)hide {
+    if (hide == cursorHidden || testingWindow || checkWindow) return;
+    cursorHidden = hide;
+    if (hide) [NSCursor hide];
+    else [NSCursor unhide];
+}
+- (void)windowDidResignKey:(NSNotification *)note {
+    [self hidePointer:NO];
+}
+- (void)loadPreferences:(NSUserDefaults *)defaults {
+    preferences = defaults;
+    for (int i = 0; i < CarCount; i++)
+        for (int j = 0; j < trackCount; j++) {
+            game.alternateBest[i][j] = [preferences
+                floatForKey:[NSString stringWithFormat:@"Tour4Best-%d-%d", i, j]];
+            game.best[i][j] = [preferences
+                floatForKey:[NSString stringWithFormat:@"Tour4Boost-%d-%d", i, j]];
+        }
+    if ([preferences boolForKey:@"StockSpeed"])
+        game.act(PowerMode);
+    savedBoost = game.boosted;
+    if ([preferences objectForKey:@"FreeDriveTraffic"])
+        game.traffic =
+            clamp((int)[preferences integerForKey:@"FreeDriveTraffic"], 0, 3);
+    savedFPS = game.showFPS = [preferences boolForKey:@"ShowFPS"];
+    savedMetric = game.metric = ![preferences boolForKey:@"UseMPH"];
+    if ([preferences objectForKey:@"GraphicsLevel"])
+        game.quality = clamp(int([preferences integerForKey:@"GraphicsLevel"]), 0, 3);
+    checkWindow = [NSProcessInfo.processInfo.arguments containsObject:@"--graphics-check"];
+    if ([preferences objectForKey:@"MasterVolume"])
+        game.setVolume((int)[preferences integerForKey:@"MasterVolume"]);
+    savedVolume = game.volume;
+    savedSync = game.vsync = ![preferences boolForKey:@"DisableVSync"];
+    if (checkWindow) {
+        fprintf(stderr, "Starting with VSync %s\n", game.vsync ? "On" : "Off");
+        game.quality = 2;
+        game.muted = true;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 30 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+          fprintf(stderr, "Timeout after %d frames\n", self->testFrame);
+          exit(2);
+        });
+    }
+    lastOptions = [preferences arrayForKey:@"Difficulty32"];
+    if (!testingWindow && !checkWindow && lastOptions.count == game.settingCount + CarCount) {
+        for (int i = 0; i < game.settingCount; i++)
+            if (i != 6)
+                game.setValue(i, [lastOptions[i] intValue]);
+        for (int j = 0; j < CarCount; j++) {
+            int v = [lastOptions[game.settingCount + j] intValue];
+            game.manual[j] = v == 1 || v == 2;
+            game.plainManual[j] = v == 1;
+        }
+    }
+    if (!testingWindow && !checkWindow) {
+        restoreSelection(game, [preferences arrayForKey:@"Garage16"]);
+        game.saveLap = [](int car, int track, bool boost, float lap) {
+            [preferences setFloat:lap
+                forKey:[NSString stringWithFormat:boost ? @"Tour4Boost-%d-%d" : @"Tour4Best-%d-%d", car, track]];
+        };
+        previous = selection(game);
+    }
+    savedQuality = game.quality;
+    savedTraffic = game.traffic;
+}
+- (void)persistPreferences {
+    if (testingWindow || checkWindow || !preferences) return;
+    Selection current = selection(game);
+    if (previous != current) {
+        NSMutableArray *values = [NSMutableArray array];
+        for (int n : current) [values addObject:@(n)];
+        [preferences setObject:values forKey:@"Garage16"];
+        previous = current;
+    }
+    if (savedVolume != game.volume) {
+        savedVolume = game.volume;
+        [preferences setInteger:savedVolume forKey:@"MasterVolume"];
+    }
+    if (savedSync != game.vsync) {
+        savedSync = game.vsync;
+        [preferences setBool:!game.vsync forKey:@"DisableVSync"];
+    }
+    decltype(cachedAssists) currentAssists;
+    for (int j = 0; j < game.settingCount; ++j)
+        currentAssists[j] = j == 6 ? 0 : game.value(j);
+    for (int j = 0; j < CarCount; ++j)
+        currentAssists[game.settingCount+j] = !game.manual[j] ? 0 : game.plainManual[j] ? 1 : 2;
+    if (!haveAssists || cachedAssists != currentAssists) {
+        haveAssists = true;
+        cachedAssists = currentAssists;
+        NSMutableArray *opts = [NSMutableArray array];
+        for (int n : currentAssists) [opts addObject:@(n)];
+        if (![lastOptions isEqualToArray:opts]) {
+            lastOptions = opts;
+            [preferences setObject:opts forKey:@"Difficulty32"];
+        }
+    }
+    if (savedQuality != game.quality) {
+        savedQuality = game.quality;
+        [preferences setInteger:savedQuality forKey:@"GraphicsLevel"];
+    }
+    if (savedBoost != game.boosted) {
+        savedBoost = game.boosted;
+        [preferences setBool:!game.boosted forKey:@"StockSpeed"];
+    }
+    if (savedFPS != game.showFPS) {
+        savedFPS = game.showFPS;
+        [preferences setBool:game.showFPS forKey:@"ShowFPS"];
+    }
+    if (savedMetric != game.metric) {
+        savedMetric = game.metric;
+        [preferences setBool:!game.metric forKey:@"UseMPH"];
+    }
+    if (savedTraffic != game.traffic) {
+        savedTraffic = game.traffic;
+        [preferences setInteger:savedTraffic forKey:@"FreeDriveTraffic"];
+    }
 }
 - (BOOL)canRender {
     return checkWindow || (testingWindow && live.allowOccluded) ||
@@ -385,50 +527,7 @@ static bool checkWindow = false;
         [NSApp terminate:nil];
         return;
     }
-    for (int i = 0; i < CarCount; i++)
-        for (int j = 0; j < trackCount; j++) {
-            game.alternateBest[i][j] = [NSUserDefaults.standardUserDefaults
-                floatForKey:[NSString stringWithFormat:@"Tour4Best-%d-%d", i, j]];
-            game.best[i][j] = [NSUserDefaults.standardUserDefaults
-                floatForKey:[NSString stringWithFormat:@"Tour4Boost-%d-%d", i, j]];
-        }
-    if ([NSUserDefaults.standardUserDefaults boolForKey:@"StockSpeed"])
-        game.act(PowerMode);
-    savedBoost = game.boosted;
-    if ([NSUserDefaults.standardUserDefaults objectForKey:@"FreeDriveTraffic"])
-        game.traffic =
-            clamp((int)[NSUserDefaults.standardUserDefaults integerForKey:@"FreeDriveTraffic"], 0, 3);
-    savedFPS = game.showFPS = [NSUserDefaults.standardUserDefaults boolForKey:@"ShowFPS"];
-    savedMetric = game.metric = ![NSUserDefaults.standardUserDefaults boolForKey:@"UseMPH"];
-    if ([NSUserDefaults.standardUserDefaults objectForKey:@"GraphicsLevel"])
-        game.quality = clamp(int([NSUserDefaults.standardUserDefaults integerForKey:@"GraphicsLevel"]), 0, 3);
-    checkWindow = [NSProcessInfo.processInfo.arguments containsObject:@"--graphics-check"];
-    if ([NSUserDefaults.standardUserDefaults objectForKey:@"MasterVolume"])
-        game.setVolume((int)[NSUserDefaults.standardUserDefaults integerForKey:@"MasterVolume"]);
-    savedVolume = game.volume;
-    savedSync = game.vsync = ![NSUserDefaults.standardUserDefaults boolForKey:@"DisableVSync"];
-    if (checkWindow) {
-        fprintf(stderr, "Starting with VSync %s\n", game.vsync ? "On" : "Off");
-        game.quality = 2;
-        game.muted = true;
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 30 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
-          fprintf(stderr, "Timeout after %d frames\n", self->testFrame);
-          exit(2);
-        });
-    }
-    lastOptions = [NSUserDefaults.standardUserDefaults arrayForKey:@"Difficulty32"];
-    if (!testingWindow && !checkWindow && lastOptions.count == game.settingCount + CarCount) {
-        for (int i = 0; i < game.settingCount; i++)
-            if (i != 6)
-                game.setValue(i, [lastOptions[i] intValue]);
-        for (int j = 0; j < CarCount; j++) {
-            int v = [lastOptions[game.settingCount + j] intValue];
-            game.manual[j] = v == 1 || v == 2;
-            game.plainManual[j] = v == 1;
-        }
-    }
-    savedQuality = game.quality;
-    savedTraffic = game.traffic;
+    [self loadPreferences:NSUserDefaults.standardUserDefaults];
     engine.setup(game, gpu, shader());
     NSMenu *bar = [NSMenu new];
     NSMenuItem *item = [bar addItemWithTitle:@"Kaze" action:nil keyEquivalent:@""];
@@ -472,6 +571,7 @@ static bool checkWindow = false;
 }
 - (void)windowDidChangeOcclusionState:(NSNotification *)note {
     if (!(self.window.occlusionState & NSWindowOcclusionStateVisible)) {
+        [self hidePointer:NO];
         if (testingWindow && !live.allowOccluded)
             live.occluded();
         last = measure = 0;
@@ -486,12 +586,15 @@ static bool checkWindow = false;
 - (void)applicationWillResignActive:(NSNotification *)note {
     if (testingWindow || checkWindow)
         return;
+    [self hidePointer:NO];
     memset(keys, 0, sizeof(keys));
     if (game.screen == Drive)
         game.act(Back);
     motor.volume = 0;
 }
 - (void)applicationWillTerminate:(NSNotification *)note {
+    [self hidePointer:NO];
+    [self persistPreferences];
     [motor.audio stop];
 }
 - (void)mtkView:(MTKView *)view drawableSizeWillChange:(CGSize)size {
@@ -536,14 +639,6 @@ static bool checkWindow = false;
                 }
             }
         }
-        if (!checkWindow && !testingWindow && savedVolume != game.volume) {
-            savedVolume = game.volume;
-            [NSUserDefaults.standardUserDefaults setInteger:savedVolume forKey:@"MasterVolume"];
-        }
-        if (!checkWindow && !testingWindow && savedSync != game.vsync) {
-            savedSync = game.vsync;
-            [NSUserDefaults.standardUserDefaults setBool:!game.vsync forKey:@"DisableVSync"];
-        }
         if (game.vsync != syncEnabled)
             [self applySync];
         double dt = last ? min(.1, now - last) : 0;
@@ -554,45 +649,8 @@ static bool checkWindow = false;
             accum -= 1. / 120;
         }
         motor.sync(game);
-        if (!checkWindow && !testingWindow && (game.screen == Garage || game.screen == Difficulty)) {
-            NSMutableArray *opts = [NSMutableArray array];
-            for (int j = 0; j < game.settingCount; j++)
-                [opts addObject:@(j == 6 ? 0 : game.value(j))];
-            for (int j = 0; j < CarCount; j++)
-                [opts addObject:@(!game.manual[j] ? 0 : game.plainManual[j] ? 1 : 2)];
-            if (![lastOptions isEqualToArray:opts]) {
-                lastOptions = opts;
-                [NSUserDefaults.standardUserDefaults setObject:opts forKey:@"Difficulty32"];
-            }
-        }
-        if (!checkWindow && !testingWindow && savedQuality != game.quality) {
-            savedQuality = game.quality;
-            [NSUserDefaults.standardUserDefaults setInteger:savedQuality forKey:@"GraphicsLevel"];
-        }
-        if (!testingWindow && !checkWindow && savedBoost != game.boosted) {
-            savedBoost = game.boosted;
-            [NSUserDefaults.standardUserDefaults setBool:!game.boosted forKey:@"StockSpeed"];
-        }
-        if (!testingWindow && !checkWindow && savedFPS != game.showFPS) {
-            savedFPS = game.showFPS;
-            [NSUserDefaults.standardUserDefaults setBool:game.showFPS forKey:@"ShowFPS"];
-        }
-        if (!testingWindow && savedMetric != game.metric) {
-            savedMetric = game.metric;
-            [NSUserDefaults.standardUserDefaults setBool:!game.metric forKey:@"UseMPH"];
-        }
-        if (!testingWindow && savedTraffic != game.traffic) {
-            savedTraffic = game.traffic;
-            [NSUserDefaults.standardUserDefaults setInteger:savedTraffic forKey:@"FreeDriveTraffic"];
-        }
-        if (game.screen == Results && !saved) {
-            [NSUserDefaults.standardUserDefaults
-                setFloat:game.best[game.car][game.track]
-                  forKey:[NSString stringWithFormat:game.boosted ? @"Tour4Boost-%d-%d" : @"Tour4Best-%d-%d",
-                                                    game.car, game.track]];
-            saved = YES;
-        } else if (game.screen != Results)
-            saved = NO;
+        [self persistPreferences];
+        [self hidePointer:game.screen == Drive && self.window.isKeyWindow && NSApp.active];
         // MTKView owns drawable sizing. Scaling the drawable here also
         // changes convertSizeToBacking on subsequent frames.
         id<CAMetalDrawable> drawable = syncEnabled ? view.currentDrawable : nil;

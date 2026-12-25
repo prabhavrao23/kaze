@@ -1,6 +1,6 @@
 Kaze engine samples
 Derived from recordings on Wikimedia Commons.
-Changes include excerpts, mono conversion, filtering, crossfades, pitch shifting and mixing.
+Changes include excerpts, mono conversion, filtering, crossfades, pitch shifting, engine order alignment and mixing.
 Some vehicles use related engines or other trims. Licenses below apply to the corresponding audio.
 CC BY 3.0  https://creativecommons.org/licenses/by/3.0/
 CC BY-SA 3.0  https://creativecommons.org/licenses/by-sa/3.0/

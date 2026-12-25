@@ -1,6 +1,15 @@
-# Kaze Motor Club 3.2 · Build 15 · Australia and world circuits
+# Kaze Motor Club 3.2 · Build 16 · Australia and world circuits
 
 An offline, single-player arcade racer for Apple silicon Macs on macOS 14 or later. The fictional region takes inspiration from coastal Victoria. Its 53.49 km of roads connect six routes. The game renders the cars, terrain and landmarks locally and blends recorded engines with synthesized mechanical sounds. The [landscape textures](assets/README.md) are bundled with the app.
+
+## Build 16
+
+- Press **Tab** or **View / Create** to toggle live timing in Circuit Race. You can also choose **Pause → Live Timing**. Each driver has a name above their car when visible and space allows. The board shows running order, lap number, last lap and current time. At the finish, the remaining drivers finish under accelerated simulation. Results show each lap, best lap and total.
+- The pointer hides during driving and returns in menus or when the window loses focus. Escape or Menu / Options pauses the game.
+- The garage remembers your car, mode, course, laps, camera, timing panel and settings. Each completed lap can set your personal best even if you leave before the race ends. Pick the same car, track and tune in Time Trial to challenge it. Stock and +5% records remain separate.
+- All 17 high-load engine loops now follow the crank angle. The recorded intake and exhaust texture sits over a stable pitch at steady RPM.
+
+[Live timing](previews/timing.jpg) · [Three-lap results](previews/results.jpg)
 
 ## Build 15
 
@@ -89,7 +98,7 @@ Press **M** or **D-pad Up** while driving. Pan with the right stick. In free dri
 
 For a slide, steer into a bend at about 60–85 km/h, tap the handbrake, then release it and apply throttle. Steer gently against the slide to hold the angle. Ease off and unwind to regain grip. Turn traction and stability control off for more rotation. On more powerful cars, hard steering under power can also break traction with traction control off.
 
-For a burnout, stop, select first and hold throttle and brake together. Release the brake to launch. Tire smoke and dust appear on Balanced and higher. The rear wheels, skid marks, sound and slip still respond on Low.
+For a burnout, stop, select first and hold throttle and handbrake together. Release the handbrake to launch. Tire smoke and dust appear on Balanced and higher. The rear wheels, skid marks, sound and slip still respond on Low.
 
 ![M3 countersteering](previews/drift.jpg)
 
@@ -185,7 +194,8 @@ Pair an Xbox or PS5 controller in macOS Bluetooth settings or connect by USB. Th
 | Difficulty in garage or pause | N | X | Square |
 | Rewind | Hold Z | Hold left stick button | Hold L3 |
 | Orbit 360° or pan open map | Controller only | Right stick | Right stick |
-| Burnout at rest | W + S | RT + LT | R2 + L2 |
+| Burnout at rest | W + Space | RT + A | R2 + Cross |
+| Live race timing | Tab | View | Create |
 | Region or track map | M | D-pad up | D-pad up |
 | Pause | Esc | Menu | Options |
 | Sound on or off | U | D-pad left | D-pad left |

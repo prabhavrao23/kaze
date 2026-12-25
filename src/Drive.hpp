@@ -370,13 +370,27 @@ enum Action {
     PowerMode,
     Telemetry,
     Mute,
-    Configure
+    Configure, Timing
 };
 struct Input {
     float gas = 0, brake = 0, turn = 0;
     P right = {};
     bool rewind = false;
     bool hand = false, clutch = false, look = false;
+};
+struct LapLog {
+    array<float, 3> splits{};
+    float total = 0;
+    int done = 0;
+    void cross(float at) {
+        if (done < splits.size() && at > total) {
+            splits[done++] = at - total;
+            total = at;
+        }
+    }
+    float fastest() const {
+        return done ? *min_element(splits.begin(), splits.begin() + done) : 0;
+    }
 };
 struct AutoCar {
     P pos;
@@ -391,6 +405,7 @@ struct AutoCar {
     float shove = 0, contactDelay = 0;
     int ratio = 1;
     float gearCut = 0;
+    LapLog timing;
 };
 #include "Race.hpp"
 string fmt(const char *form, ...) {
@@ -427,7 +442,11 @@ struct Game {
           navDir = 1;
     float best[CarCount][trackCount] = {};
     float alternateBest[CarCount][trackCount] = {};
-    bool newBest = false;
+    bool newBest = false, showTiming = false;
+    LapLog myTimes;
+    double finishClock = 0;
+    bool fieldDone = false;
+    void (*saveLap)(int, int, bool, float) = nullptr;
     P pos = {};
     Hit hit;
     string notice;
@@ -464,6 +483,37 @@ struct Game {
     int gates() const { return lapGates() * lapCount(); }
     int lap() const { return min(lapCount(), 1 + (gate - 1) / lapGates()); }
     float finish() const { return route().length * lapCount(); }
+    static constexpr const char *drivers[gridSize] = {
+        "M. Hart", "K. Tan", "A. Silva", "J. Bell", "L. Rossi", "N. Park",
+        "D. Walsh", "V. Singh", "R. Fox", "T. Ito", "S. Reed", "YOU"};
+    const LapLog &times(int id) const { return id == rivals ? myTimes : bots[id].timing; }
+    array<int, gridSize> standings() const {
+        array<int, gridSize> order;
+        iota(order.begin(), order.end(), 0);
+        auto distance = [&](int i) { return i == rivals ? progress : bots[i].d; };
+        sort(order.begin(), order.end(), [&](int a, int b) {
+            bool doneA = times(a).done == laps, doneB = times(b).done == laps;
+            if (doneA != doneB) return doneA;
+            if (doneA && times(a).total != times(b).total) return times(a).total < times(b).total;
+            if (!doneA && distance(a) != distance(b)) return distance(a) > distance(b);
+            return a < b;
+        });
+        return order;
+    }
+    void advanceField(float dt, double now, bool interact) {
+        float before[rivals];
+        for (int i = 0; i < rivals; i++) before[i] = bots[i].d;
+        grid.run(bots, route(), progress, pos, interact ? speed : 0, dt, finish(), interact, nonContact());
+        fieldDone = true;
+        for (int i = 0; i < rivals; i++) {
+            auto &b = bots[i];
+            auto &log = b.timing;
+            float lineAt = route().length * (log.done + 1);
+            if (log.done < laps && before[i] < lineAt && b.d >= lineAt)
+                log.cross(now - dt * (b.d - lineAt) / (b.d - before[i]));
+            if (b.d < finish()) fieldDone = false;
+        }
+    }
     float spacing() const { return route().length / lapGates(); }
     float gateDist() const { return spacing() * gate; }
     int nextMarker() const { return gate; }
@@ -535,7 +585,9 @@ struct Game {
         trail.clear();
         noticeTime = chain = impact = elapsed = progress = 0;
         gate = 1;
-        newBest = false;
+        newBest = fieldDone = false;
+        myTimes = {};
+        finishClock = 0;
         score = 0;
         if (!mode && circuit())
             track = Coast;
@@ -597,7 +649,7 @@ struct Game {
         if (screen == Pause)
             populateTraffic();
     }
-    int pauseRows() const { return mode ? 8 : 9; }
+    int pauseRows() const { return mode == 2 ? 8 : 9; }
     int pauseSyncRow() const { return pauseRows() - 4; }
     void recover() {
         if (countdown > 0)
@@ -608,7 +660,7 @@ struct Game {
             elapsed += 2;
             if (mode == 1) {
                 for (int i = 0; i < 120; i++)
-                    grid.run(bots, route(), progress, pos, 0, 1.f / 60, finish(), false);
+                    advanceField(1.f / 60, elapsed - 2 + (i + 1) / 60., false);
                 for (auto &b : bots)
                     locate(b);
             }
@@ -621,6 +673,10 @@ struct Game {
         }
     }
     void act(Action a) {
+        if (a == Timing) {
+            if (mode == 1 && screen == Drive) showTiming = !showTiming;
+            return;
+        }
         if (a == PowerMode) {
             if (screen == Garage && !inspecting) {
                 boosted = !boosted;
@@ -753,6 +809,10 @@ struct Game {
                 act(Telemetry);
                 return;
             }
+            if (mode == 1 && row == 4 && (a == Left || a == Right || a == Confirm)) {
+                showTiming = !showTiming;
+                return;
+            }
             if (!mode && row == 4 && (a == Left || a == Right || a == Confirm)) {
                 changeTraffic(a == Left ? -1 : 1);
                 return;
@@ -859,6 +919,14 @@ struct Game {
             if (replay(dt))
                 return;
         }
+        // Keep simulating the remaining drivers without delaying Retry or Garage.
+        if (screen == Results && mode == 1 && !fieldDone) {
+            for (int i = 0; i < 180 && !fieldDone; ++i) {
+                finishClock += 1. / 120;
+                advanceField(1.f / 120, finishClock, false);
+                if (finishClock > elapsed + 7200) fieldDone = true;
+            }
+        }
         if (screen != Drive)
             return;
         noticeTime = max(0.f, noticeTime - dt);
@@ -922,7 +990,7 @@ struct Game {
         if (mode == 1)
             thrust *= 1.f + .14f * grid.tow;
         float drag = roadLoad + (1 - gas) * .78f;
-        bool burning = in.gas > .7f && original.brake > .7f && v0 < .7f && stopTime <= 0 && shift <= 0;
+        bool burning = in.gas > .7f && original.hand && original.brake < .1f && v0 < .7f && stopTime <= 0 && shift <= 0;
         tires.burn = approach(tires.burn, burning ? 1.f : 0.f, dt * (burning ? 3.8f : 7.f));
         float spin = sat(gas * 1.4f - .57f) * sat((23 - v0) / 16) * sat((c.accel - 6) / 7);
         if (!launchOff && gear == 1)
@@ -1041,7 +1109,13 @@ struct Game {
             if (throughGate(old, pos)) {
                 missTimer = 0;
                 if (gate % lapGates() == 0) {
+                    myTimes.cross(elapsed);
                     float run = elapsed - lapStart;
+                    if (run > 0 && (!best[car][track] || run < best[car][track])) {
+                        newBest = true;
+                        best[car][track] = run;
+                        if (saveLap) saveLap(car, track, boosted, run);
+                    }
                     if (!personalLap || run < personalLap)
                         personalLap = run;
                     lapStart = elapsed;
@@ -1056,9 +1130,7 @@ struct Game {
                     progress = finish();
                     in = original;
                     screen = Results;
-                    newBest = !best[car][track] || personalLap < best[car][track];
-                    if (newBest)
-                        best[car][track] = personalLap;
+                    finishClock = elapsed;
                     return;
                 }
                 gate++;

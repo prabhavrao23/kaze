@@ -15,6 +15,14 @@ int checkInputs() {
         controls.key(k, false);
     };
     assert(pad);
+    auto initial = selection(game);
+    restoreSelection(game, @[@(E92), @1, @(ringTrack), @3, @1, @1, @1, @(Coast)]);
+    assert(game.car == E92 && game.mode == 1 && game.track == ringTrack && game.laps == 3 &&
+           game.cockpit && game.muted && game.showTiming);
+    NSMutableArray *defaults = [NSMutableArray array];
+    for (int n : initial) [defaults addObject:@(n)];
+    restoreSelection(game, defaults);
+    assert(selection(game) == initial);
     auto faster = game.spec().vmax;
     key(11);
     assert(!game.boosted && game.spec().vmax < faster);
@@ -67,6 +75,13 @@ int checkInputs() {
         assert(!game.vsync && game.screen == Garage && game.metric);
         game.start();
         assert(!game.vsync);
+        if (mode == 1) {
+            key(48);
+            assert(game.showTiming);
+            if (pad.buttonOptions) tap(pad.buttonOptions);
+            else key(48);
+            assert(!game.showTiming);
+        }
         game.act(Back);
         game.row = game.pauseSyncRow();
         tap(pad.buttonA);
@@ -372,6 +387,32 @@ int checkInputs() {
         assert(peak > .14f && stereo > .01f);
     }
     fprintf(stderr, "Stereo audio levels OK for all engines, both sample layers.\n");
+    // Check sustained throttle in 50 ms windows. A full loop covers many
+    // windows, so recurring beats cannot hide inside a single peak value.
+    float worst = 0;
+    for (int car = 0; car < CarCount; ++car) {
+        motor.car = car;
+        motor.gas = 1;
+        motor.mph = 132;
+        motor.rough = motor.skid = motor.inTunnel = 0;
+        motor.rpm = .92f * cars[car].redline;
+        double sum = 0, squared = 0;
+        for (int i = -12; i < 60; ++i) {
+            float l[2400], r[2400];
+            motor.render(l, r, 2400, 48000);
+            if (i < 0) continue;
+            double energy = 0;
+            for (float sample : l) energy += sample * sample;
+            assert(energy > 1);
+            double db = 10 * log10(energy / 2400);
+            sum += db;
+            squared += db * db;
+        }
+        float deviation = sqrt(max(0., squared / 60 - sum * sum / 3600));
+        assert(deviation < .6f);
+        worst = max(worst, deviation);
+    }
+    fprintf(stderr, "High RPM sustained level deviation across all cars <= %.2f dB.\n", worst);
     game.mode = 0;
     game.track = Freeway;
     game.traffic = 0;

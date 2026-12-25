@@ -479,6 +479,66 @@ struct Display {
             tri(pt(W - 66, 76), pt(W - 74, 99), pt(W - 66, 94), mist);
         }
     }
+    void liveTiming(Game &g) {
+        label(g.pad ? "VIEW / CREATE    TIMING" : "TAB    LIVE TIMING", 47, 112, 13, aqua, 1);
+        if (!g.showTiming || g.bots.size() != rivals) return;
+        auto order = g.standings();
+        float top = g.showFPS ? 174 : 137;
+        rect(40, top, 432, 346, color(0x071423, .86f));
+        label("DRIVER", 80, top + 18, 13, mist, 1);
+        label("LAP", 199, top + 18, 13, mist, 1, .5);
+        label("LAST", 339, top + 18, 13, mist, 1, 1);
+        label("LIVE / FINISH", 456, top + 18, 13, aqua, 1, 1);
+        for (int row = 0; row < gridSize; ++row) {
+            int id = order[row];
+            auto &log = g.times(id);
+            bool done = log.done == g.laps;
+            float y = top + 46 + row * 25;
+            F c = id == rivals ? ink : white;
+            if (id == rivals) rect(40, y - 12, 432, 24, lime);
+            label(fmt("%02d", row + 1), 51, y, 15, c, 1);
+            label(g.drivers[id], 80, y, 16, c, 1);
+            label(done ? "FIN" : fmt("%d/%d", log.done + 1, g.laps), 199, y, 14, c, 0, .5);
+            label(log.done ? clockTime(log.splits[log.done-1]) : "--", 339, y, 16, c, 0, 1);
+            label(clockTime(done ? log.total : g.elapsed - log.total), 456, y, 17, c, 1, 1);
+        }
+    }
+    void raceResults(Game &g) {
+        auto order = g.standings();
+        float x = W * .5f - 541;
+        label("RACE RESULTS", x, 102, 45, white, 1);
+        label(g.route().name, x + 1082, 101, 26, lime, 1, 1);
+        label(fmt(g.laps == 1 ? "%d LAP    /    %s" : "%d LAPS    /    %s", g.laps, levels[g.level]), x, 150, 17, mist, 0);
+        label((g.newBest ? "NEW BEST    " : "PERSONAL BEST    ") + clockTime(g.best[g.car][g.track]),
+              x + 1082, 150, 18, lime, 1, 1);
+        label("POS", x + 14, 204, 14, mist, 1);
+        label("DRIVER", x + 75, 204, 14, mist, 1);
+        label("CAR", x + 225, 204, 14, mist, 1);
+        for (int j = 0; j < g.laps; j++)
+            label(fmt("LAP %d", j + 1), x + 552 + 124*j, 204, 14, mist, 1, 1);
+        label("BEST", x + 930, 204, 14, aqua, 1, 1);
+        label("TOTAL", x + 1066, 204, 14, mist, 1, 1);
+        for (int row = 0; row < gridSize; row++) {
+            int id = order[row];
+            auto &log = g.times(id);
+            bool you = id == rivals;
+            F c = you ? ink : white;
+            float y = 243 + row * 42;
+            rect(x, y - 20, 1082, 39, you ? lime : color(row % 2 ? 0x162838 : 0x213849, .76));
+            label(fmt("%02d", row + 1), x + 16, y, 18, c, 1);
+            label(g.drivers[id], x + 75, y, 19, c, 1);
+            auto &model = cars[you ? g.car : g.bots[id].type];
+            string name = string(model.make) + " " + model.model;
+            label(name, x + 225, y, min(16.f, 202.f / width(name, 1)), c);
+            for (int j = 0; j < g.laps; j++)
+                label(j < log.done ? clockTime(log.splits[j]) : "--", x + 552 + 124*j, y, 17, c, 0, 1);
+            label(log.done ? clockTime(log.fastest()) : "--", x + 930, y, 17, you ? ink : aqua, 1, 1);
+            label(log.done == g.laps ? clockTime(log.total) : g.fieldDone ? "DNF" : "RACING",
+                  x + 1066, y, 18, c, 1, 1);
+        }
+        label(g.pad ? "A / Cross    Retry          B / Circle    Garage" : "RETURN    Retry          ESC    Garage",
+              W / 2, 793, 20, white, 0, .5);
+    }
     void hud(Game &g) {
         grad(0, H - 185, W, 185, color(0x071022, 0), color(0x071022, .45), false);
         map(g, false);
@@ -515,6 +575,7 @@ struct Display {
                   1);
             label(clockTime(g.elapsed - g.lapStart), 46, 86, 37, white, 1);
             if (g.mode == 1) {
+                liveTiming(g);
                 label("POSITION", W - 48, 36, 14, white, 0, 1, 2);
                 label(fmt("%d", g.place), W - 117, 78, 58, white, 1, 1);
                 label("/ 12", W - 47, 84, 28, lime, 1, 1);
@@ -602,6 +663,8 @@ struct Display {
                 string options[9] = {"Resume", "Restart", "Controls",
                                      g.muted ? "Sound    Off" : "Sound    On",
                                      fmt("<    Traffic    %s    >", trafficNames[g.traffic])};
+                if (g.mode == 1)
+                    options[4] = g.showTiming ? "<    Live Timing    On    >" : "<    Live Timing    Off    >";
                 options[g.pauseSyncRow()] = g.vsync ? "<    VSync    On    >" : "<    VSync    Off    >";
                 options[g.pauseRows() - 3] = g.showFPS ? "Show FPS    On" : "Show FPS    Off";
                 options[g.pauseRows() - 2] = "Difficulty";
@@ -616,6 +679,8 @@ struct Display {
                     } else
                         label(options[i], x, y, 24, g.row == i ? ink : white, 0, .5);
                 }
+            } else if (g.screen == Results && g.mode == 1 && g.bots.size() == rivals) {
+                raceResults(g);
             } else if (g.screen == Results) {
                 label(g.mode == 1 ? fmt("FINISH   %d / 12", g.place) : "LAP COMPLETE", x, 235, 74, lime, 1,
                       .5);
@@ -623,6 +688,8 @@ struct Display {
                 label(clockTime(g.elapsed), x, 423, 72, white, 1, .5);
                 label((g.newBest ? "NEW BEST LAP    " : "FASTEST LAP    ") + clockTime(g.personalLap), x, 510,
                       23, lime, 1, .5);
+                if (!g.newBest && g.best[g.car][g.track])
+                    label("PERSONAL BEST    " + clockTime(g.best[g.car][g.track]), x, 560, 20, aqua, 1, .5);
                 label(g.pad ? "A / Cross    Retry         B / Circle    Garage"
                             : "RETURN    Retry         ESC    Garage",
                       x, 672, 22, white, 0, .5);
@@ -633,7 +700,7 @@ struct Display {
                                          {"Brake + reverse", "S  /  Down", "LT  /  L2"},
                                          {"Steer", "A D  /  Left Right", "Left stick"},
                                          {"Handbrake", "Space", "A  /  Cross"},
-                                         {"Burnout at rest", "W + S", "RT + LT  /  R2 + L2"},
+                                         {"Burnout at rest", "W + Space", "RT + A  /  R2 + Cross"},
                                          {"Clutch (if required)", "Shift", "LB  /  L1"},
                                          {"Shift up / down", "E  /  Q", "B  /  X   or   Circle  /  Square"},
                                          {"Change camera", "C", "Y  /  Triangle"},
@@ -644,10 +711,11 @@ struct Display {
                                          {"Region map", "M", "D-pad up"},
                                          {"Pause / back", "Escape", "Menu / Options"},
                                          {"Speed units", "K", "D-pad down"},
-                                         {"Sound / FPS", "U  /  F", "D-pad left / right"}};
+                                         {"Sound / FPS", "U  /  F", "D-pad left / right"},
+                                         {"Live race timing", "Tab", "View / Create"}};
                 for (int i = 0; i < int(std::size(rows)); i++)
                     for (int k = 0; k < 3; k++)
-                        label(rows[i][k], x - 462 + k * 288, 151 + i * 34, 19, i ? white : aqua);
+                        label(rows[i][k], x - 462 + k * 288, 151 + i * 32, 19, i ? white : aqua);
                 label("Manual w/ Clutch requires a clutch press to shift. Clutch alone keeps the current "
                       "gear.",
                       x, 752, 18, mist, 0, .5);
