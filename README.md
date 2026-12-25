@@ -1,6 +1,10 @@
-# Kaze Motor Club 3.2 · Build 14 · Australia and world circuits
+# Kaze Motor Club 3.2 · Build 15 · Australia and world circuits
 
 An offline, single-player arcade racer for Apple silicon Macs on macOS 14 or later. The fictional region takes inspiration from coastal Victoria. Its 53.49 km of roads connect six routes. The game renders the cars, terrain and landmarks locally and blends recorded engines with synthesized mechanical sounds. The [landscape textures](assets/README.md) are bundled with the app.
+
+## Build 15
+
+Player steering, grip, drifting, acceleration and braking match Build 9 across all three modes. The current gear logic, slipstream, nine AI levels, master volume and display-aware VSync remain. Older braking and lap comparisons below describe their respective builds. Build 9 permits later braking and wider lines may still be fast.
 
 ## Build 14
 

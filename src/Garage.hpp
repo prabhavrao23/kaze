@@ -32,7 +32,7 @@ constexpr float kmh(float n) {
 }
 struct Spec {
     const char *make, *model, *engine;
-    float vmax, accel, redline;
+    float vmax, accel, grip, redline;
     int gears, cylinders;
     float tops[10];
     int paint;
@@ -46,6 +46,7 @@ constexpr Spec baseCars[] = {
      "4.0 L   /   FLAT SIX",
      kmh(296),
      13.0,
+     24.8,
      9000,
      7,
      6,
@@ -62,6 +63,7 @@ constexpr Spec baseCars[] = {
      "1999   /   1.8 L   /   INLINE FOUR",
      mph(123),
      6.2,
+     21.3,
      7000,
      5,
      4,
@@ -78,6 +80,7 @@ constexpr Spec baseCars[] = {
      "5.2 L   /   V10",
      kmh(325),
      14.2,
+     23.9,
      8500,
      7,
      10,
@@ -94,6 +97,7 @@ constexpr Spec baseCars[] = {
      "2.4 L   /   FLAT FOUR",
      mph(140),
      7.55,
+     22.7,
      7500,
      6,
      4,
@@ -110,6 +114,7 @@ constexpr Spec baseCars[] = {
      "3.0 L   /   TURBO SIX",
      mph(155),
      10.2,
+     22.9,
      7000,
      6,
      6,
@@ -126,6 +131,7 @@ constexpr Spec baseCars[] = {
      "5.0 L   /   V8",
      kmh(249),
      10.45,
+     21.6,
      7400,
      6,
      8,
@@ -142,6 +148,7 @@ constexpr Spec baseCars[] = {
      "3.0 L   /   TWIN TURBO SIX",
      kmh(307),
      12.05,
+     23.85,
      7200,
      8,
      6,
@@ -158,6 +165,7 @@ constexpr Spec baseCars[] = {
      "3.8 L   /   TWIN TURBO V6",
      kmh(315),
      13.8,
+     23.45,
      7100,
      6,
      6,
@@ -174,6 +182,7 @@ constexpr Spec baseCars[] = {
      "6.2 L   /   V8",
      mph(194),
      13.45,
+     23.8,
      6600,
      8,
      8,
@@ -190,6 +199,7 @@ constexpr Spec baseCars[] = {
      "5.2 L   /   V10 PERFORMANCE",
      kmh(331),
      13.7,
+     24.05,
      8700,
      7,
      10,
@@ -206,6 +216,7 @@ constexpr Spec baseCars[] = {
      "3.9 L   /   TWIN TURBO V8",
      kmh(340),
      14.4,
+     24.1,
      8000,
      7,
      8,
@@ -222,6 +233,7 @@ constexpr Spec baseCars[] = {
      "4.0 L   /   TWIN TURBO V8",
      kmh(341),
      14.85,
+     24.5,
      8500,
      7,
      8,
@@ -238,6 +250,7 @@ constexpr Spec baseCars[] = {
      "3.8 L   /   HYBRID V8",
      mph(217),
      15.25,
+     25.6,
      8500,
      7,
      8,
@@ -254,6 +267,7 @@ constexpr Spec baseCars[] = {
      "6.3 L   /   HYBRID V12",
      kmh(350),
      15.65,
+     25.15,
      9250,
      7,
      12,
@@ -270,6 +284,7 @@ constexpr Spec baseCars[] = {
      "8.0 L   /   QUAD TURBO W16",
      kmh(420),
      16.6,
+     21.65,
      6700,
      7,
      16,
@@ -286,6 +301,7 @@ constexpr Spec baseCars[] = {
      "4.0 L   /   V8",
      kmh(250),
      9.45,
+     22.75,
      8300,
      6,
      8,
@@ -302,6 +318,7 @@ constexpr Spec baseCars[] = {
      "3.0 L   /   TWIN TURBO SIX",
      kmh(250),
      10.6,
+     23.36,
      7600,
      6,
      6,
@@ -352,7 +369,7 @@ constexpr auto stockCars = makeGarage(false, false), stockAutomaticCars = makeGa
 constexpr float gridSpacing = 4.25f;
 
 // Base road-car acceleration in m/s². TrackCar::power blends this curve
-// with the higher-output tune, in every mode and for the entire grid.
+// with the higher-output tune for AI opponents. Players use this curve directly.
 inline float driveForce(float peak, float limit, float speed) {
     float u = sat(speed / limit);
     float launch = min(peak, 9.4f + .098f * peak);

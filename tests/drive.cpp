@@ -164,13 +164,12 @@ void dynamicsAndMap() {
         g.start();
         g.gear = g.spec().gears;
         g.speed = mph(100);
-        g.in.gas = 1;
+        g.in.gas = 0;
         g.in.brake = 1;
         steps = 0;
         // For dv/dt = -(a+b*v²), the exact flat-road stopping time is
-        // atan(v*sqrt(b/a))/sqrt(a*b). Each model has its own braking curve.
-        auto tyre = trackTunes[car];
-        float a = tyre.brake, b = tyre.brakeAero / (75.f * 75.f);
+        // atan(v*sqrt(b/a))/sqrt(a*b). Include engine drag and road load.
+        float a = (car == Miata ? 20.5f : 25.f) + 1.12f, b = .021f / g.spec().vmax;
         float expected = atanf(g.speed * sqrtf(b / a)) / sqrtf(a * b);
         while (g.speed > 0 && ++steps < 600)
             g.tick(dt);

@@ -828,7 +828,10 @@ struct Game {
     }
 #include "Contact.hpp"
     float steeringRate(float speed, bool off = false) const {
-        return TrackCar::from(spec()).yawLimit(speed) * (off ? .66f : 1.f);
+        // A bounded low-speed turning radius plus aerodynamic grip at speed.
+        float grip = off ? 12.f : spec().grip + 9.5f * smooth((speed - 28.f) / 61.f);
+        float response = steering == 2 && !off ? 1.04f + .14f * (1 - smooth((speed - 22) / 55)) : 1.f;
+        return response * min(speed * .215f, grip / sqrtf(speed * speed + (steering == 2 ? 105.f : 175.f)));
     }
     void tick(float dt) {
         time += dt;
@@ -886,16 +889,9 @@ struct Game {
             float assist = clamp(aim / max(.08f, steeringRate(v0) * .32f), -1.f, 1.f);
             if (steering < 2)
                 in.turn = mixf(in.turn, assist, steering == 0 ? 1.f : .48f);
-            if (braking == 0 && speed > 5) {
-                // Anticipate the brake application. Ease the pedal smoothly
-                // on exit instead of alternating full throttle and braking.
-                float safe = drivingLine().target(guideRoad, roadD + sign * v0 * .10f);
-                float corner = 1 - smooth((safe / c.vmax - .91f) / .09f);
-                float margin = mode ? .115f : .16f;
-                float diff = speed - safe * (1 - margin * corner);
-                in.gas *= 1 - sat((diff + 1.2f) * .8f);
-                in.brake = max(in.brake, sat((diff + .3f) * .79f));
-            }
+            float safe = mode ? grid.guide.target(guideRoad, roadD) : guideRoad.speed(roadD);
+            if (braking == 0 && speed > 5)
+                in.brake = max(in.brake, sat((speed - safe * .83f + 1) * .55f));
         }
         overrideTime = max(0.f, overrideTime - dt);
         if (!stick() && ((speed < 2 && in.brake > .1f) || speed > c.tops[gear - 1] * .997f))
@@ -918,8 +914,7 @@ struct Game {
         // Strong pull in the upper gears, then a progressive approach to the limiter.
         float fast = sat(v0 / c.vmax);
         float roadLoad = .34f + (.021f * c.vmax) * fast * fast;
-        TrackCar racer = TrackCar::from(c);
-        float thrust = (racer.power(v0) + roadLoad) * gas;
+        float thrust = (driveForce(c.accel, c.vmax, v0) + roadLoad) * gas;
         if (gear < c.gears)
             thrust *= 1 - .96f * smooth((ratio - .982f) / .022f);
         if ((stick() || overrideTime > 0) && gear > 1)
@@ -927,7 +922,7 @@ struct Game {
         if (mode == 1)
             thrust *= 1.f + .14f * grid.tow;
         float drag = roadLoad + (1 - gas) * .78f;
-        bool burning = in.gas > .7f && original.brake > .7f && v0 < .05f && stopTime <= 0 && shift <= 0;
+        bool burning = in.gas > .7f && original.brake > .7f && v0 < .7f && stopTime <= 0 && shift <= 0;
         tires.burn = approach(tires.burn, burning ? 1.f : 0.f, dt * (burning ? 3.8f : 7.f));
         float spin = sat(gas * 1.4f - .57f) * sat((23 - v0) / 16) * sat((c.accel - 6) / 7);
         if (!launchOff && gear == 1)
@@ -939,13 +934,9 @@ struct Game {
         float brake = in.brake * (1.23f - .23f * in.brake);
         brakeDemand = brake;
         float lockup = braking == 2 ? sat((brake - .84f) * 7) * sat(v0 / 10) : 0;
-        bool gravel = (mode ? track : hit.r) == Outback && !off;
-        float surface = off ? .66f : gravel ? .81f : 1.f;
-        float wearGrip = damageMode == 2 ? 1 - .34f * wear : 1;
-        float brakingLimit = racer.stopping(v0) * surface * wearGrip;
         if (speed > 0)
-            accel -= (1 - .24f * lockup) * brake * max(0.f, brakingLimit - drag);
-        accel = min(accel, surface * wearGrip * racer.powerRoom(v0, .96f * steer));
+            accel -= (1 - .24f * lockup) * brake * (car == 1 ? 20.5f : 25.f);
+        bool gravel = hit.r == Outback && !off;
         if (off)
             accel -= .65f + speed * .035f;
         else if (gravel)
@@ -997,15 +988,12 @@ struct Game {
         if (steering == 2)
             response *= 1.37f;
         steer = approach(steer, raw, dt * response);
-        // Keep small line corrections responsive under braking. Full lock
-        // is limited by how much lateral grip the current pedal load leaves.
-        float driveLoad = max(0.f, accel) / (racer.grip(v) * surface * wearGrip);
-        float capacity = min(TrackCar::brakeTurn(brake), TrackCar::remaining(driveLoad));
-        float steeringGrip = min(1 - .14f * brake, capacity / max(.001f, fabsf(steer)));
-        float rate = racer.yawLimit(v) * surface * steeringGrip;
+        float brakeGrip = steering == 2 ? 1.f - .07f * brake - .15f * brake * brake
+                                        : 1 + .13f * brake - .29f * brake * brake;
+        float rate = steeringRate(v, off) * (brakeGrip - .028f * gas * fabsf(steer)) * (gravel ? .85f : 1.f);
         if (damageMode == 2)
             wear = sat(wear + dt * v * (1 + 3 * fabsf(slip) + lockup * 4) / 115000);
-        rate *= (1 - .72f * lockup) * wearGrip;
+        rate *= (1 - .72f * lockup) * (damageMode == 2 ? 1 - .34f * wear : 1) * (steering == 3 ? 1.11f : 1);
         rotateCar(dt, v, rate, spin, off, gravel);
         P old = pos;
         pos += dir(yaw - slip) * speed * dt;

@@ -40,9 +40,6 @@ void rotateCar(float dt, float v, float rate, float spin, bool off, bool gravel)
     }
     if (stability && fabsf(drift) > .09f)
         turn += drift * .73f;
-    // A slide can rotate the chassis faster than the direction of travel.
-    // Countersteering or disabling stability cannot beat the tyre limit.
-    turn = clamp(turn, -rate, rate);
     slip = mixf(slip, drift, 1 - expf(-dt * (carry > 0 ? 4.6f : 6.5f)));
     yaw += turn * dt + slip - before;
     float wheelSlip = tires.burn > .1f ? tires.burn : max(spin, carry * in.gas * .87f);
