@@ -23,11 +23,13 @@ int checkInputs() {
     for (int n : initial) [defaults addObject:@(n)];
     restoreSelection(game, defaults);
     assert(selection(game) == initial);
+    game.car = E92;
     auto faster = game.spec().vmax;
     key(11);
     assert(!game.boosted && game.spec().vmax < faster);
     tap(pad.leftShoulder);
     assert(game.boosted && game.spec().vmax == faster);
+    game.car = RS;
     [pad.rightThumbstick setValueForXAxis:1 yAxis:0];
     controls.sample(pad);
     float swept = 0;

@@ -1,6 +1,34 @@
-# Garage speed references
+# Top speeds · Build 17
 
-These are the Stock limits in Kaze 3.2. Build 8 starts with a 5% higher limit. Use **B** on the keyboard or **LB / L1** on a controller in the garage to switch back to Stock. The game stores the source figure in metres per second and rounds the converted number for the HUD. Changing units never changes the physics. A slipstream adds acceleration up to the same limit. You need enough straight road and a high enough gear to reach it.
+Choose **MAX** or **Stock** in the garage with **B** or **LB / L1**. **K** or D-pad down changes the units. The targets apply to all game modes. The grid uses the selected tune, with pace further controlled by difficulty. The old +5% multiplier is gone.
+
+## MAX
+
+These are Kaze's speed targets for the named models. There is no verified ungoverned run for every car. The table distinguishes measured runs, manufacturer ratings and simulations. A factory figure can still include a governor. Where a road test or factory figure describes a higher edition in the same family, Kaze borrows only its speed target. Cars retain their existing power curves, sounds, bodywork and gearbox choices. No aftermarket power builds are used.
+
+| Garage car | km/h | mph | Basis and source |
+|---|---:|---:|---|
+| 911 GT3 RS | 296 | 183.9 | [Porsche 992 GT3 RS](https://www.porsche.com/stories/mobility/how-fast-porsche-911-gt3-rs/) factory rating. No evidence for adding speed just by removing a limiter. |
+| 1999 MX-5 Miata | 199.6 | 124 | Drag-limited [Car and Driver 10th Anniversary road test](https://www.caranddriver.com/reviews/a15143823/mazda-mx-5-miata-10th-anniversary-edition-short-take-road-test/). The test car had six speeds. |
+| Huracán EVO | 329 | 204.4 | [ProfessCars estimate](https://www.automobile-catalog.com/performance/2020/2876075/lamborghini_huracan_evo.html). [Lamborghini](https://www.lamborghini.com/en-en/models/huracan/huracan-EVO) specifies over 325. |
+| GR86 | 225.3 | 140 | [Toyota manual specification](https://media.toyota.co.uk/toyota-presents-the-new-gr86/). The real automatic is rated lower. |
+| GR Supra 3.0 | 275 | 170.9 | [Toyota A90 Final Edition](https://newsroom.toyota.eu/gr-supra-pushes-performance-limits-with-a90-final-edition-and-lightweight-evo), updated 441 PS factory specification. |
+| Mustang GT | 304 | 188.9 | [ProfessCars 2022 GT Performance Package six-speed estimate](https://www.automobile-catalog.com/performance/2022/3004040/ford_mustang_fastback_gt_performance_package_6-speed.html). High uncertainty, no verified run at this speed. |
+| M4 CSL | 308 | 191.4 | [ProfessCars estimate](https://www.automobile-catalog.com/performance/2022/3085880/bmw_m4_csl.html), only 1 km/h above the [BMW governed speed](https://www.press.bmwgroup.com/greece/article/attachment/T0391993EL/551820). |
+| GT-R R35 | 321 | 199.5 | [ProfessCars Nismo estimate](https://www.automobile-catalog.com/performance/2020/2409665/nissan_gt-r_nismo.html). |
+| Corvette C8 Stingray | 312.2 | 194 | [Chevrolet Stingray track rating](https://www.chevrolet.com/performance/previous-year/corvette/stingray). The ZR1 is a different model. |
+| R8 V10 | 331 | 205.7 | [Audi V10 performance quattro](https://uploads.audi-mediacenter.com/system/production/car_motorizations/841/file_en/f63f9f26d582242b813de001a7b6f9d2971edbfb/eTD_Audi_R8_Coupe_V10performance_quattro_456_kW_230113.pdf) factory rating. |
+| F8 Tributo | 340 | 211.3 | [Ferrari factory rating](https://www.ferrari.com/content/dam/ferrari-fcom/old/pdf/cs_reveal_ferrari_f8_tributo_gbr.pdf#page=3). |
+| 720S | 346.0 | 215 | [Runway test with GPS and laser timing](https://www.carscoops.com/2019/04/mclaren-720s-beats-official-top-speed-number-hits-215-mph/). |
+| P1 | 375 | 233.0 | [ProfessCars estimate](https://www.automobile-catalog.com/performance/2014/1842605/mclaren_p1.html). [McLaren](https://www.mclaren.com/cars/gl_en/ultimate-models/mclaren-p1) rates the production car at 350 km/h. |
+| LaFerrari | 402 | 249.8 | [ProfessCars theoretical estimate](https://www.automobile-catalog.com/performance/2014/1842590/laferrari.html). Particularly uncertain. [Ferrari](https://www.ferrari.com/content/dam/ferrari-fcom/old/pdf/cs_paris_motor_show_gbr.pdf) only confirms over 350 km/h. The [372 km/h video](https://www.carscoops.com/2020/04/watch-in-awe-as-a-laferrari-hits-231-mph-on-the-autobahn/) used dashboard speed. |
+| Chiron | 490.484 | 304.8 | [Bugatti one-way record run](https://newsroom.bugatti.com/en/press-releases/bugatti-breaks-the-300-mph-barrier) with the [Super Sport 300+ reference](https://newsroom.bugatti.com/en/press-releases/first-bugatti-chiron-super-sport-300-ready-for-launch). A pre-production vehicle achieved this speed. |
+| M3 E92 | 305 | 189.5 | [BMW E92 GTS](https://www.bmw-m.com/en/topics/magazine-article-pool/bmw-m3-e92-e90-and-e93.html) factory rating for the 4.4-litre special edition. |
+| M4 F82 | 305 | 189.5 | [BMW F82 GTS](https://www.bmw-m.com/en/topics/magazine-article-pool/bmw-m4-gts-portrait.html) factory rating. |
+
+## Stock
+
+The game stores the source figure in metres per second and rounds the converted number for the HUD. Changing units never changes the physics. A slipstream adds acceleration up to the same limit. You need enough straight road and a high enough gear to reach it.
 
 | Car or reference trim | Stock limit | Reference |
 |---|---:|---|
@@ -28,26 +56,26 @@ Both [E92](https://www.bmw-m.com/en/topics/magazine-article-pool/bmw-m3-e92-e90-
 
 Each tune uses one speed cap per model across transmissions. Automatic, manual and clutch controls are available on every model. The cars are stylized approximations. Gear spacing, acceleration, braking, tires, downforce and engine mixing use arcade tuning. Equipment, year, market and conditions can affect real vehicles.
 
-## Final gear timing
+## MAX final gear timing
 
-These are Build 11 full-throttle results from [the flat-road test](tests/gearing.cpp). The two time columns measure seconds from shifting into top gear to reaching the limiter with the faster tune. The manual test shifts at 97.5% of redline. Wind, gradients, corners, surface, damage and drafting can affect actual play.
+Build 17 [full-throttle test](tests/gearing.cpp) on a repeating straight, from entering top gear to reaching the target. Manual shifts occurred at 97.5% of redline. These are simulated timings.
 
-| Model | +5% km/h | +5% mph | Automatic | Manual |
-|---|---:|---:|---:|---:|
-| 911 GT3 RS | 310.8 | 193.1 | 17.64 s | 17.47 s |
-| MX-5 Miata | 207.8 | 129.1 | 20.33 s | 19.28 s |
-| Huracan EVO | 341.2 | 212.0 | 17.52 s | 17.35 s |
-| GR86 | 236.6 | 147.0 | 18.47 s | 18.28 s |
-| GR Supra 3.0 | 261.9 | 162.7 | 16.87 s | 17.73 s |
-| Mustang GT | 261.4 | 162.4 | 15.69 s | 17.71 s |
-| M4 CSL | 322.3 | 200.3 | 17.05 s | 16.83 s |
-| GT-R R35 | 330.7 | 205.5 | 18.89 s | 18.73 s |
-| Corvette C8 | 327.8 | 203.7 | 16.71 s | 16.51 s |
-| R8 V10 | 347.6 | 216.0 | 17.85 s | 17.67 s |
-| F8 Tributo | 357.0 | 221.8 | 18.02 s | 17.87 s |
-| 720S | 358.0 | 222.5 | 17.65 s | 17.52 s |
-| P1 | 366.7 | 227.9 | 17.70 s | 17.58 s |
-| LaFerrari | 367.5 | 228.4 | 17.02 s | 16.90 s |
-| Chiron | 441.0 | 274.0 | 18.93 s | 18.74 s |
-| M3 E92 | 262.5 | 163.1 | 17.96 s | 17.76 s |
-| M4 F82 | 262.5 | 163.1 | 17.36 s | 17.67 s |
+| Model | Automatic | Manual |
+|---|---:|---:|
+| 911 GT3 RS | 17.93 s | 17.72 s |
+| MX-5 Miata | 20.33 s | 19.28 s |
+| Huracan EVO | 17.93 s | 17.72 s |
+| GR86 | 18.47 s | 18.27 s |
+| GR Supra 3.0 | 16.84 s | 17.73 s |
+| Mustang GT | 15.67 s | 17.73 s |
+| M4 CSL | 16.83 s | 16.61 s |
+| GT-R R35 | 19.42 s | 19.24 s |
+| Corvette C8 | 16.83 s | 16.61 s |
+| R8 V10 | 17.92 s | 17.73 s |
+| F8 Tributo | 18.44 s | 18.25 s |
+| 720S | 18.44 s | 18.24 s |
+| P1 | 18.93 s | 18.75 s |
+| LaFerrari | 18.43 s | 18.23 s |
+| Chiron | 18.93 s | 18.73 s |
+| M3 E92 | 17.93 s | 17.73 s |
+| M4 F82 | 17.39 s | 17.73 s |

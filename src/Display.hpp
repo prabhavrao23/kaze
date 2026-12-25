@@ -208,9 +208,11 @@ struct Display {
         label(">", W - 112, 199, 22, lime, 1, .5);
         rect(W - 302, 232, 232, 50, color(0x08101c, .84));
         label(g.pad ? "LB / L1    TUNE" : "B    TUNE", W - 284, 257, 16, white, 1, 0, 1.3);
-        label(g.boosted ? "+5%" : "STOCK", W - 111, 257, 16, g.boosted ? lime : white, 1, .5);
+        label(g.boosted ? "MAX" : "STOCK", W - 111, 257, 16, g.boosted ? lime : white, 1, .5);
+        if (g.boosted)
+            label(maxTune[g.car].basis, W - 71, 304, 14, lime, 1, 1, 1);
         if (g.pad)
-            label("RIGHT STICK     ROTATE", W - 71, 307, 13, white, 0, 1, 1.3);
+            label("RIGHT STICK     ROTATE", W - 71, 330, 13, white, 0, 1, 1.3);
         auto &c = g.spec();
         label(c.make, x, 167, 21, g.row == 0 ? lime : white, 0, 0, 4);
         label(c.model, x - 4, 228, min(75.f, 493.f / width(c.model, 1, 1)), white, 1);

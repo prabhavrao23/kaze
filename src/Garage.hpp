@@ -336,6 +336,35 @@ constexpr const char *levels[] = {"Tourist",        "New Racer", "Novice", "Aver
                                   "Highly Skilled", "Expert",    "Pro",    "Unbeatable"};
 constexpr int difficultyCount = size(levels);
 
+// MAX is an individual top-speed target, not a percentage of showroom speed.
+// Reference editions, measured runs and ungoverned estimates are in SPEEDS.md.
+struct SpeedTarget { float speed; const char *basis; };
+constexpr SpeedTarget maxTune[] = {
+    {kmh(296), "992  /  FACTORY"},
+    {mph(124), "10TH ANN.  /  ROAD TEST"},
+    {kmh(329), "EVO  /  ESTIMATE"},
+    {mph(140), "6MT  /  FACTORY"},
+    {kmh(275), "A90 FINAL  /  FACTORY"},
+    {kmh(304), "GT 6MT  /  ESTIMATE"},
+    {kmh(308), "CSL  /  ESTIMATE"},
+    {kmh(321), "NISMO  /  ESTIMATE"},
+    {mph(194), "STINGRAY  /  FACTORY"},
+    {kmh(331), "QUATTRO  /  FACTORY"},
+    {kmh(340), "TRIBUTO  /  FACTORY"},
+    {mph(215), "720S  /  RUNWAY TEST"},
+    {kmh(375), "P1  /  ESTIMATE"},
+    {kmh(402), "LAFERRARI  /  ESTIMATE"},
+    {kmh(490.484f), "300+  /  PROTOTYPE RUN"},
+    {kmh(305), "E92 GTS  /  FACTORY"},
+    {kmh(305), "F82 GTS  /  FACTORY"},
+};
+static_assert(size(maxTune) == CarCount);
+static_assert([] {
+    for (int id = 0; id < CarCount; ++id)
+        if (maxTune[id].speed < baseCars[id].vmax) return false;
+    return true;
+}());
+
 // The base table stores the relative speed at redline in each gear as
 // a percentage of the final drive. Convert once, so all consumers use m/s.
 // The optional gearboxes match the alternate gear counts in SPEEDS.md.
@@ -356,7 +385,7 @@ constexpr auto makeGarage(bool automatic, bool boosted) {
     for (auto &c : a) {
         c.id = int(&c - a.data());
         if (boosted) {
-            c.vmax *= 1.05f;
+            c.vmax = maxTune[c.id].speed;
             c.accel *= 1.06f;
         }
         for (int j = 0; j < c.gears; j++)

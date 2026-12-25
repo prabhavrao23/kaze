@@ -1,12 +1,16 @@
-# Kaze Motor Club 3.2 · Build 16 · Australia and world circuits
+# Kaze Motor Club 3.2 · Build 17 · Australia and world circuits
 
 An offline, single-player arcade racer for Apple silicon Macs on macOS 14 or later. The fictional region takes inspiration from coastal Victoria. Its 53.49 km of roads connect six routes. The game renders the cars, terrain and landmarks locally and blends recorded engines with synthesized mechanical sounds. The [landscape textures](assets/README.md) are bundled with the app.
+
+## Build 17
+
+**MAX** replaces the old percentage boost with [individual top speeds and sources](SPEEDS.md). The garage identifies estimates, test runs and factory ratings. These apply to the speed target only. The model, transmission options and handling stay the same. Previous tune selections and lap records carry over.
 
 ## Build 16
 
 - Press **Tab** or **View / Create** to toggle live timing in Circuit Race. You can also choose **Pause → Live Timing**. Each driver has a name above their car when visible and space allows. The board shows running order, lap number, last lap and current time. At the finish, the remaining drivers finish under accelerated simulation. Results show each lap, best lap and total.
 - The pointer hides during driving and returns in menus or when the window loses focus. Escape or Menu / Options pauses the game.
-- The garage remembers your car, mode, course, laps, camera, timing panel and settings. Each completed lap can set your personal best even if you leave before the race ends. Pick the same car, track and tune in Time Trial to challenge it. Stock and +5% records remain separate.
+- The garage remembers your car, mode, course, laps, camera, timing panel and settings. Each completed lap can set your personal best even if you leave before the race ends. Pick the same car, track and tune in Time Trial to challenge it. Stock and MAX records remain separate.
 - All 17 high-load engine loops now follow the crank angle. The recorded intake and exhaust texture sits over a stable pitch at steady RPM.
 
 [Live timing](previews/timing.jpg) · [Three-lap results](previews/results.jpg)
@@ -54,7 +58,7 @@ Six vehicle bodies share the roads in free drive, including an off-roader, a wag
 - **VSync** sits below Graphics in the garage and above Show FPS when paused. Use left or right, the D-pad or a click to switch it on or off. The game saves the setting immediately.
 - **Show FPS** toggles the counter in the top right of the garage. Click it or press **F**. On a controller use **R3** in the garage or **D-pad Right** on the road. The pause menu has the same setting. It persists across launches.
 - **Inspect Car** opens a close view. Use **C**, **RB** or **R1**. Press left or right to switch cars, up for the front or down for the rear. Turn the right stick to rotate freely. Press the same button again to exit. [View all 17 models](previews/garage.html).
-- **Tune** switches between Stock and a 5% higher top speed for every car. Use **B** on the keyboard or **LB / L1** on a controller. The faster tune is the default. The garage shows your selected limit. Rivals use the same tune and lap records are separate. [See the speed and gear tables](SPEEDS.md).
+- **Tune** switches between Stock and MAX. Use **B** on the keyboard or **LB / L1** on a controller. MAX is the default. Some cars have the same top speed in both tunes. The garage shows your selected limit. Rivals use the same tune and lap records are separate. [See the speed and gear tables](SPEEDS.md).
 
 ![Garage and car selection](previews/garage.jpg)
 

@@ -1,6 +1,10 @@
 #include "../src/Drive.hpp"
 #include <cassert>
 int main() {
+    // Independent MAX targets from SPEEDS.md in km/h, including mph conversions.
+    constexpr float expected[] = {296, 199.5587f, 329, 225.3082f, 275, 304, 308, 321, 312.213f,
+                                  331, 340, 346.009f, 375, 402, 490.484f, 305, 305};
+    static_assert(size(expected) == CarCount);
     Game g;
     g.track = Freeway;
     g.traffic = 0;
@@ -17,7 +21,7 @@ int main() {
                 g.in.gas = 1;
                 float last = 0, marks[4] = {}, first = 0;
                 int previous = 1;
-                assert(fabsf(spec.vmax - baseCars[car].vmax * (boosted ? 1.05f : 1)) < .001f);
+                assert(fabsf(spec.vmax - (boosted ? kmh(expected[car]) : baseCars[car].vmax)) < .001f);
                 for (int tick = 0; tick < 120 * 62; tick++) {
                     // A repeatable flat test section on the freeway, with no bends.
                     if (tick % 24 == 0) {
@@ -44,7 +48,7 @@ int main() {
                 }
                 printf("%s  %-12s %2d%s   1st %.2f  100 %.2f  200 %.2f  300 %.2f  400 %.2f   final %.2f to "
                        "%.2f = %.2fs   limit %.1f km/h\n",
-                       boosted ? "boost" : "stock", spec.model, spec.gears, manual ? "M" : "A", first,
+                       boosted ? "max" : "stock", spec.model, spec.gears, manual ? "M" : "A", first,
                        marks[0], marks[1], marks[2], marks[3], last, g.elapsed, g.elapsed - last,
                        g.speed * 3.6);
                 assert(first > 0 && last > first && g.gear == spec.gears && g.speed > spec.vmax - .005f);
