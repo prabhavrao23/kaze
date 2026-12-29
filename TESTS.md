@@ -1,4 +1,12 @@
-# Kaze 3.2 · Build 11 verification
+# Kaze 3.2 · Build 18 verification
+
+## Race difficulty
+
+- Compared the archived Build 9 race planner and Build 18 across nine levels at Monza, Spa and Nürburgring GP using identical Stock fields of Miatas, GT3 RSs and P1s. The 891 rival plans matched for grid position, start delay, top speed, acceleration, braking, line precision, attack and sum of sampled corner speed targets. Across 81 starts at 60 Hz the mean absolute difference in winning times was 0.41%, with a maximum of 1.08%.
+- The [isolated lap test](tests/precision.cpp) checks 99 Stock flying laps against archived Build 9 results with 1% tolerance for shift interruptions. The [Monza test](tests/calibration.cpp) checks a faster approach against the restored Unbeatable field.
+- The [full grid test](tests/field.cpp) ran all 17 MAX cars on 16 courses at nine difficulties at 120 Hz. All 2,448 fields finished with 3,791 passes, four separation corrections, no overlap or stall frames and no regressions in first, sixth or last place times. The Unbeatable median first-to-last gap was 6.73%.
+
+## Build 11 verification
 
 Tested locally on Apple silicon. Results describe the exercised scenarios. A physical PS5 or Xbox controller, long thermal testing and subjective lap difficulty still need player feedback.
 

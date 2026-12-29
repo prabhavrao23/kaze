@@ -93,7 +93,7 @@ V ground(P p, float height = 0) {
 struct Road {
     vector<P> pts, tan;
     vector<pair<P, P>> bounds;
-    vector<float> limit, curve, line;
+    vector<float> limit, curve, line, raceCurve, raceArc;
     P lo{}, hi{};
     int corners = 0;
     float lateral(float d) const {
@@ -224,16 +224,23 @@ struct Road {
                 line.swap(next);
             }
         }
-        // Smooth the lateral slope. RacePlan measures the curvature
-        // and distance of each driver's chosen path around the lap.
+        // Smooth the lateral slope and measure the curvature and length
+        // of the resulting path, including the lap seam.
         for (int k = 0; k < 3; k++) {
             for (int i = 0; i < m; i++)
                 next[i] = (line[ix(i - 1)] + 2 * line[i] + line[ix(i + 1)]) * .25f;
             line.swap(next);
         }
-        for (int i = 0; i < m; i++)
+        int h = max(2, int(roundf(9 / step)));
+        for (int i = 0; i < m; i++) {
             if (fabsf(curve[i]) > .005f && fabsf(curve[ix(i - 1)]) <= .005f)
                 corners++;
+            P center = offsetPoint(i, i);
+            P a = center - offsetPoint(i - h, i), b = offsetPoint(i + h, i) - center;
+            float span = max(step, (simd_length(a) + simd_length(b)) * .5f);
+            raceCurve.push_back(wrap(heading(b) - heading(a)) / span);
+            raceArc.push_back(clamp(span / (step * h), .65f, 1.38f));
+        }
         for (int j = 2 * m - 1; j >= 0; j--) {
             float next = limit[ix(j + 1)];
             limit[ix(j)] = min(limit[ix(j)], sqrtf(next * next + 2 * 14.5f * step));

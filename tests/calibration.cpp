@@ -122,7 +122,7 @@ struct Result {
     int place;
     float time, wide;
 };
-Result competition(Game &g, int skill, bool late, bool cautious) {
+Result competition(Game &g, int skill, bool late, bool cautious, float pace = 1.04f) {
     g.mode = 1;
     g.car = RS;
     g.track = RouteCount + 2;
@@ -137,7 +137,7 @@ Result competition(Game &g, int skill, bool late, bool cautious) {
         // Only change the timing of one brake application on the run to
         // the measured right-hander at Monza. No direct position, velocity or heading changes.
         bool delayed = late && g.progress > 2450 && g.progress < 2580;
-        pilot(g, cautious ? .97f : 1.04f, .34f, delayed ? -1.15f : .033f);
+        pilot(g, cautious ? .97f : pace, .34f, delayed ? -1.15f : .033f);
         if (g.progress > 2490 && g.progress < 2700) {
             float x = simd_dot(g.pos - r.at(g.progress), side(r.forward(g.progress)));
             wide = max(wide, fabsf(x - r.lateral(g.progress)));
@@ -146,7 +146,8 @@ Result competition(Game &g, int skill, bool late, bool cautious) {
     }
     assert(g.screen == Results);
     printf("Monza %s %s %.3fs P%d peak line error %.2fm\n", levels[skill],
-           late       ? "late"
+           pace > 1.1f ? "attack"
+           : late       ? "late"
            : cautious ? "cautious"
                       : "clean",
            n * dt, g.place, wide);
@@ -166,7 +167,10 @@ int main() {
     auto late = competition(g, 8, true, false);
     auto safe = competition(g, 8, false, true);
     auto average = competition(g, 3, false, true);
-    assert(fast.place == 1 && fast.wide < .6f);
+    // Build 9 requires a faster entry than the conservative line predicts.
+    auto attack = competition(g, 8, false, false, 1.28f);
+    assert(attack.place == 1 && attack.wide < .6f);
+    assert(fast.place > attack.place && fast.time > attack.time && fast.wide < .6f);
     // Build 9 allows later braking. Measure the missed line independently of finishing position.
     assert(late.wide > fast.wide + 3);
     assert(safe.place > 1 && average.place == 1 && fabsf(safe.time - average.time) < dt);

@@ -1,64 +1,36 @@
 #pragma once
-// Pace is set before the lights go out. No distance-to-player term.
-// Fractions apply to each driver's own limits. Keeping the last rows close
-// in outright speed makes the differences in entry, line and exit matter.
+// Driving policy measured in SI units. Pacing is fixed before the lights go out.
+// There is no distance-to-player term in the lap plan.
 struct RacePace {
-    float straight, corner, braking, acceleration, line, attack, variation;
+    float straight, corner, braking, acceleration, line, attack;
 };
 constexpr RacePace policy[] = {
-    {.61, .52, .42, .47, .20, .12, .084},      {.69, .60, .51, .56, .32, .19, .075},
-    {.77, .69, .60, .65, .46, .28, .067},      {.85, .77, .69, .74, .59, .42, .058},
-    {.915, .838, .775, .825, .72, .57, .046},  {.957, .895, .85, .897, .84, .71, .035},
-    {.981, .936, .909, .948, .924, .83, .024}, {.987, .954, .935, .962, .961, .928, .015},
-    {.9975, .981, .973, .984, .998, 1, .006}};
+    {.55, .43, 5.5, .43, .13, .1},      {.63, .49, 6.6, .51, .18, .14},    {.70, .56, 7.8, .58, .26, .2},
+    {.79, .67, 10, .68, .4, .34},       {.88, .78, 12.8, .8, .57, .52},    {.94, .86, 16.4, .89, .73, .69},
+    {.972, .916, 19.8, .945, .86, .79}, {.992, .961, 23.4, .978, .94, .9}, {1, 1, 26.4, 1, 1, 1}};
 static_assert(size(policy) == difficultyCount);
 struct Entry {
     float d = 0, x = 0, v = 0, vx = 0;
     bool present = true;
 };
+// The player guide is independent of opponent difficulty.
 struct RacePlan {
-    vector<float> caps, exitPace, bend;
-    TrackCar car, category;
-    int gears = 1;
-    float ratios[10]{};
-    float acceleration = 0, brake = 0, top = 0, precision = 0, attack = 0, preference = 0, surface = 1;
-    float stopAt(float v) const { return car.stopping(v) * surface; }
-    float power(float v) const { return min(car.power(v), category.power(v)) * acceleration; }
-    float load(float curvature, float v) const { return sat(curvature * v * v / (car.grip(v) * surface)); }
-    void make(const Road &r, const Spec &c, const Spec &player, int level, int driver, bool gravel,
-              int trafficDir = 0) {
-        bool guide = driver < 0;
-        RacePace tune = guide ? RacePace{1, .985f, .951f, 1, 1, 1, 0} : policy[level];
-        // Independent strengths per seat. No permanent handicap for a back-row starter.
-        auto trait = [&](int stride) { return (max(0, driver) * stride % rivals) / float(rivals - 1); };
-        float lineLoss = tune.variation * trait(7), brakeLoss = tune.variation * trait(5);
-        float exitLoss = tune.variation * trait(3);
-        car = TrackCar::from(c);
-        category = TrackCar::from(player);
-        // A stronger donor can enter a lower category with reduced power and
-        // downforce. A weaker donor is never given additional grip or speed.
-        car.tune.tyre = min(car.tune.tyre, category.tune.tyre);
-        car.tune.aero = min(car.tune.aero, category.tune.aero);
-        car.tune.brake = min(car.tune.brake, category.tune.brake);
-        car.tune.brakeAero = min(car.tune.brakeAero, category.tune.brakeAero);
-        top = min(c.vmax, player.vmax) * tune.straight * (1 - .24f * exitLoss);
-        acceleration = tune.acceleration * (1 - exitLoss);
-        brake = tune.braking * (1 - brakeLoss);
-        precision = tune.line * (1 - lineLoss);
-        preference = driver % 2 ? 1 : -1;
-        attack = tune.attack * (1 - exitLoss);
+    vector<float> caps;
+    float surface = 1;
+    void make(const Road &r, const Spec &c, bool gravel, int trafficDir = 0) {
+        auto car = TrackCar::from(c);
+        float top = c.vmax;
         surface = gravel ? .81f : 1.f;
-        gears = c.gears;
-        copy_n(c.tops, gears, ratios);
+        auto load = [&](float k, float v) { return sat(k * v * v / (car.grip(v) * surface)); };
         int n = r.count();
         caps.resize(n);
-        bend.resize(n);
+        vector<float> bend(n);
         // Sample the selected line, not just the centreline of the road.
         // Curvature is measured in world space. A tighter inside path costs
         // grip even when the route's centreline is comparatively straight.
         int h = max(2, int(roundf(9 / r.step)));
         auto offset = [&](int i) {
-            return side(r.tan[i]) * (trafficDir ? -trafficDir * r.laneCenter() : r.line[i] * precision);
+            return side(r.tan[i]) * (trafficDir ? -trafficDir * r.laneCenter() : r.line[i]);
         };
         vector<float> arc(n);
         for (int i = 0; i < n; i++) {
@@ -71,7 +43,7 @@ struct RacePlan {
             float corner = car.cornerSpeed(bend[i], surface);
             // A speed reserve applies to bends, never to a power-limited straight.
             float effort = smooth(load(bend[i], top));
-            caps[i] = clamp(corner * mixf(1, tune.corner * (1 - lineLoss), effort), 6.f, top);
+            caps[i] = clamp(corner * mixf(1, .985f, effort), 6.f, top);
         }
         // Plan backwards through the lap seam. Reserve lateral grip as
         // turn-in begins, then progressively release pressure to the apex.
@@ -81,26 +53,13 @@ struct RacePlan {
             float out = caps[next];
             if (caps[j] <= out)
                 continue;
-            float delta = 2 * arc[j] * stopAt(out) * brake;
+            float delta = 2 * arc[j] * car.stopping(out) * surface * .951f;
             float entry = min(caps[j], sqrtf(out * out + delta));
             for (int it = 0; it < 2; ++it) {
                 float demand = (load(bend[j], entry) + load(bend[next], out)) * .5f;
                 entry = min(caps[j], sqrtf(out * out + delta * TrackCar::brakeRoom(demand)));
             }
             caps[j] = entry;
-        }
-        if (trafficDir)
-            return;
-        // Reachable exit speeds are used to judge a pass. The brakes only
-        // respond to the backward envelope so a good exit still earns time.
-        exitPace = caps;
-        for (int i = 0; i < 2 * n; ++i) {
-            int j = i % n, next = (j + 1) % n;
-            float v = exitPace[j];
-            if (exitPace[next] <= v)
-                continue;
-            float a = min(power(v), surface * car.powerRoom(v, load(bend[j], v)));
-            exitPace[next] = min(exitPace[next], sqrtf(v * v + 2 * arc[j] * a));
         }
     }
     static float sample(const vector<float> &v, const Road &r, float d) {
@@ -109,11 +68,70 @@ struct RacePlan {
         return mixf(v[r.ix(i)], v[r.ix(i + 1)], t - i);
     }
     float target(const Road &r, float d) const { return sample(caps, r, d); }
-    float flying(const Road &r, float d) const { return sample(exitPace, r, d); }
-    float turn(const Road &r, float d) const { return sample(bend, r, d); }
 };
+struct RivalPlan {
+    vector<float> caps, exitPace;
+    int gears = 1;
+    float ratios[10]{}, vmax = 0, grip = 0;
+    float load(float curvature, float v) const {
+        return sat(fabsf(curvature) * v * v / (grip + 9.5f * smooth((v - 28) / 61)));
+    }
+    float flying(const Road &r, float d) const { return RacePlan::sample(exitPace, r, d); }
+    float turn(const Road &r, float d) const { return RacePlan::sample(r.raceCurve, r, d); }
+    float acceleration = 0, brake = 0, top = 0, precision = 0, attack = 0, preference = 0;
+    void make(const Road &r, const Spec &c, const Spec &player, int level, int driver, bool gravel) {
+        gears = c.gears;
+        copy_n(c.tops, gears, ratios);
+        vmax = c.vmax;
+        grip = c.grip;
+        RacePace tune = policy[level];
+        float talent = driver < 0 ? 1.f : 1.f - .0048f * driver - .0025f * ((driver * 5) % 4);
+        // Match the performance class at entry, keeping each model under its own limiter.
+        top = min(c.vmax, player.vmax * 1.032f) * tune.straight * (.68 + .32 * talent);
+        acceleration = min(c.accel, player.accel * 1.042f) * tune.acceleration * talent;
+        brake = tune.braking * (c.cylinders == 4 ? .87f : 1.f);
+        precision = tune.line * talent;
+        preference = driver % 2 ? 1 : -1;
+        attack = tune.attack * talent;
+        caps.resize(r.count());
+        for (int i = 0; i < r.count(); i++) {
+            float k = max(.0001f, fabsf(mixf(r.curve[i], r.raceCurve[i], precision)));
+            float v = sqrtf(c.grip / k);
+            for (int it = 0; it < 3; it++) {
+                float lateral = (c.grip + 9.5f * smooth((v - 28) / 61)) * v / sqrtf(v * v + 175);
+                v = sqrtf(lateral * (gravel ? .81f : 1.f) / k);
+            }
+            // Leave room to rotate the car through the slowest turns.
+            caps[i] = clamp(v * tune.corner * talent, 7.5f, top);
+        }
+        // Propagate the braking distance backward over the start/finish seam.
+        for (int i = 2 * r.count() - 1; i >= 0; i--) {
+            float next = caps[r.ix(i + 1)];
+            int j = r.ix(i);
+            // Fade brake pressure as lateral load builds towards the apex.
+            float lateral =
+                sat(fabsf(r.raceCurve[j]) * next * next / (c.grip + 9.5f * smooth((next - 28) / 61)));
+            float available = brake * sqrtf(1 - .65f * lateral * lateral);
+            caps[j] =
+                min(caps[j], sqrtf(next * next + 2 * available * r.step * mixf(1, r.raceArc[j], precision)));
+        }
+        // Forecast reachable exit speed only for deciding when to pass.
+        // The Build 9 braking envelope above sets the actual pace.
+        exitPace = caps;
+        for (int i = 0; i < 2 * r.count(); ++i) {
+            int j = r.ix(i), next = r.ix(i + 1);
+            float v = exitPace[j];
+            float a = driveForce(acceleration, top, v);
+            float arc = r.step * mixf(1, r.raceArc[j], precision);
+            exitPace[next] = min(exitPace[next], sqrtf(v * v + 2 * arc * a));
+        }
+    }
+    float target(const Road &r, float d) const { return RacePlan::sample(caps, r, d); }
+};
+
 struct Grid {
-    RacePlan plans[rivals], guide;
+    RivalPlan plans[rivals];
+    RacePlan guide;
     // Free drive stays in the left lane, in either direction. Only the path
     // changes. Use the same tyre model and brake planning as the race line.
     RacePlan lanes[RouteCount][2];
@@ -124,7 +142,7 @@ struct Grid {
             return;
         for (int road = 0; road < RouteCount; road++)
             for (int sign : {-1, 1})
-                lanes[road][sign > 0].make(w.roads[road], c, c, 0, -1, road == Outback, sign);
+                lanes[road][sign > 0].make(w.roads[road], c, road == Outback, sign);
         preparedCar = c.id;
         preparedLimit = c.vmax;
     }
@@ -140,9 +158,9 @@ struct Grid {
         const auto &cars = boosted ? automaticCars : stockAutomaticCars;
         tow = passFlash = sideLeft = sideRight = 0;
         overtakes = corrections = passes = 0;
-        const auto &player = cars[car];
-        guide.make(r, player, player, difficulty, -1, track == Outback);
+        guide.make(r, cars[car], track == Outback);
         vector<int> eligible;
+        const auto &player = cars[car];
         auto entry = TrackCar::from(player);
         for (int t = 0; t < CarCount; t++) {
             auto option = TrackCar::from(cars[t]);
@@ -169,8 +187,7 @@ struct Grid {
             AutoCar b = {{}, 0, 0, d, x, track, type};
             b.passed = d < 0;
             b.line = x;
-            b.wait = .21f + .065f * (difficultyCount - 1 - difficulty) +
-                     (.008f + .005f * (difficultyCount - 1 - difficulty)) * ((i * 7) % rivals);
+            b.wait = .044f * (difficultyCount - 1 - difficulty) + .022f * i + .01f * ((i * 3) % 4);
             plans[i].make(r, cars[type], player, difficulty, i, track == Outback);
             bots.push_back(b);
         }
@@ -208,9 +225,8 @@ struct Grid {
             const float k = r.curve[r.ix(int(floorf(b.d / r.step)))];
             const float arc = clamp(1 - k * b.lane, .65f, 1.4f);
             const float entry = smooth((b.d - 28) / 118);
-            const float nextD = b.d + b.speed * dt / arc;
-            const float want = plan.target(r, nextD);
-            const float stopping = plan.stopAt(b.speed);
+            const float want = plan.target(r, b.d);
+            const float stopping = plan.brake;
             const float curvature = plan.turn(r, b.d);
             // Preserve the two start files while accelerating. Move onto the
             // racing line as space opens up, using its tangent as feed-forward.
@@ -371,12 +387,8 @@ struct Grid {
                 b.lateralSpeed = 0;
             // A compromised line loses corner speed. Do not penalise a
             // legitimate alternate line on a straight.
-            float deviation = sat(fabsf(b.lane - path(b.d)) * .25f);
-            float load = plan.load(curvature, b.speed);
-            float turnCost = smooth(load) * deviation;
-            limit *= 1 - .065f * turnCost;
-            // The same power curve, gear interruptions, combined grip and
-            // braking limits as the player's car, with a modest tow in line.
+            limit *= 1 - .1f * sat(fabsf(k) * 75) * sat(fabsf(b.lane - path(b.d)) * .29f);
+            // Keep current shift timing and tow while using Build 9's pace.
             b.gearCut = max(0.f, b.gearCut - dt);
             if (b.gearCut <= 0) {
                 if (b.ratio < plan.gears && b.speed > plan.ratios[b.ratio - 1] * .97f) {
@@ -387,20 +399,16 @@ struct Grid {
                     b.gearCut = .068f;
                 }
             }
-            float coast = 1.12f + .021f * plan.car.vmax * powf(b.speed / plan.car.vmax, 2);
-            float force = plan.power(b.speed);
+            float coast = 1.12f + .021f * plan.vmax * powf(b.speed / plan.vmax, 2);
+            float force = driveForce(plan.acceleration, plan.top, b.speed);
             force = b.gearCut > 0 ? -coast : force + (force + coast - .78f) * .14f * drafting;
-            force = min(force, plan.surface * plan.car.powerRoom(b.speed, load));
             if (b.road == Outback)
                 force -= .48f + b.speed * .036f;
             float before = b.speed;
-            float decel = stopping * TrackCar::brakeRoom(min(.995f, load));
-            if (limit < want)
-                decel = stopping; // traffic takes priority
             if (limit >= b.speed)
-                b.speed = min(limit, max(0.f, b.speed + dt * force));
+                b.speed = min(limit, max(0.f, b.speed + dt * (b.gearCut > 0 ? force : max(.43f, force))));
             else
-                b.speed = max(limit, b.speed - dt * decel);
+                b.speed = max(limit, b.speed - dt * plan.brake * 1.1f);
             b.brake = approach(b.brake, (before - b.speed) > coast * dt ? 1.f : 0.f, dt * 13);
             float sideSpeed = (b.lane - oldLane) / dt;
             b.d += dt * sqrtf(max(0.f, b.speed * b.speed - sideSpeed * sideSpeed)) / arc;

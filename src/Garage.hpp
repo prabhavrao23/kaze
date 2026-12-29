@@ -395,7 +395,7 @@ constexpr auto makeGarage(bool automatic, bool boosted) {
 }
 constexpr auto cars = makeGarage(false, true), automaticCars = makeGarage(true, true);
 constexpr auto stockCars = makeGarage(false, false), stockAutomaticCars = makeGarage(true, false);
-constexpr float gridSpacing = 4.25f;
+constexpr float gridSpacing = 5.7f;
 
 // Base road-car acceleration in m/s². TrackCar::power blends this curve
 // with the higher-output tune for AI opponents. Players use this curve directly.
