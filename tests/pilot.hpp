@@ -14,7 +14,8 @@ float stickForTurn(float want, float v) {
     }
     return copysignf(.5f * (x + y), want);
 }
-void pilot(Game &g, float reserve = 1.f, float look = .34f, float anticipation = .05f, float line = 1.f) {
+void pilot(Game &g, float reserve = 1.f, float look = .34f, float anticipation = .05f, float line = 1.f,
+           bool fullExit = false) {
     auto &r = g.route();
     auto &plan = g.grid.guide;
     auto car = TrackCar::from(g.spec());
@@ -27,7 +28,7 @@ void pilot(Game &g, float reserve = 1.f, float look = .34f, float anticipation =
     float brake = sat(-dv / (s * car.stopping(v)));
     float turn = k * v / max(.001f, g.steeringRate(v) * s);
     float traction = car.grip(v) * s * TrackCar::remaining(turn);
-    float a = min(dv, traction);
+    float a = fullExit ? dv : min(dv, traction);
     float drag = 1.12f + .021f * v * v / car.vmax;
     g.in.brake = brake;
     g.in.gas = brake ? 0 : sat((a + drag) / (car.power(v) + drag));

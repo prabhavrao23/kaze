@@ -2,12 +2,20 @@
 // Driving policy measured in SI units. Pacing is fixed before the lights go out.
 // There is no distance-to-player term in the lap plan.
 struct RacePace {
-    float straight, corner, braking, acceleration, line, attack;
+    float straight, corner, braking, acceleration, line, attack, variation;
 };
+// Each tier uses more of the car's steering range, gets on power sooner,
+// and has less pace variation across the grid. Braking is in m/s².
 constexpr RacePace policy[] = {
-    {.55, .43, 5.5, .43, .13, .1},      {.63, .49, 6.6, .51, .18, .14},    {.70, .56, 7.8, .58, .26, .2},
-    {.79, .67, 10, .68, .4, .34},       {.88, .78, 12.8, .8, .57, .52},    {.94, .86, 16.4, .89, .73, .69},
-    {.972, .916, 19.8, .945, .86, .79}, {.992, .961, 23.4, .978, .94, .9}, {1, 1, 26.4, 1, 1, 1}};
+    {.728f, .62f,  8.6f,  .65f, .39f, .31f, 1.f},
+    {.798f, .70f, 11.2f,  .73f, .51f, .43f, .92f},
+    {.858f, .78f, 13.9f,  .81f, .63f, .56f, .84f},
+    {.914f, .85f, 16.6f,  .88f, .75f, .68f, .75f},
+    {.951f, .879f,19.8f,  .93f, .84f, .79f, .64f},
+    {.978f, .922f,23.2f,  .96f, .91f, .87f, .52f},
+    {.990f, .938f,24.1f,  .98f, .96f, .93f, .38f},
+    {.997f, .962f,25.4f, .993f, .99f, .97f, .20f},
+    {1.f,  .996f,26.4f,   1.f, 1.f,  1.f,  .08f}};
 static_assert(size(policy) == difficultyCount);
 struct Entry {
     float d = 0, x = 0, v = 0, vx = 0;
@@ -85,7 +93,7 @@ struct RivalPlan {
         vmax = c.vmax;
         grip = c.grip;
         RacePace tune = policy[level];
-        float talent = driver < 0 ? 1.f : 1.f - .0048f * driver - .0025f * ((driver * 5) % 4);
+        float talent = 1.f - tune.variation * (.0048f * driver + .0025f * ((driver * 5) % 4));
         // Match the performance class at entry, keeping each model under its own limiter.
         top = min(c.vmax, player.vmax * 1.032f) * tune.straight * (.68 + .32 * talent);
         acceleration = min(c.accel, player.accel * 1.042f) * tune.acceleration * talent;
@@ -98,7 +106,9 @@ struct RivalPlan {
             float k = max(.0001f, fabsf(mixf(r.curve[i], r.raceCurve[i], precision)));
             float v = sqrtf(c.grip / k);
             for (int it = 0; it < 3; it++) {
-                float lateral = (c.grip + 9.5f * smooth((v - 28) / 61)) * v / sqrtf(v * v + 175);
+                // Standard steering gives the player more lock in low-speed turns.
+                float response = 1.04f + .14f * (1 - smooth((v - 22) / 55));
+                float lateral = response * (c.grip + 9.5f * smooth((v - 28) / 61)) * v / sqrtf(v * v + 105);
                 v = sqrtf(lateral * (gravel ? .81f : 1.f) / k);
             }
             // Leave room to rotate the car through the slowest turns.
@@ -187,7 +197,8 @@ struct Grid {
             AutoCar b = {{}, 0, 0, d, x, track, type};
             b.passed = d < 0;
             b.line = x;
-            b.wait = .044f * (difficultyCount - 1 - difficulty) + .022f * i + .01f * ((i * 3) % 4);
+            b.wait = .032f * (difficultyCount - 1 - difficulty) +
+                     policy[difficulty].variation * (.022f * i + .01f * ((i * 3) % 4));
             plans[i].make(r, cars[type], player, difficulty, i, track == Outback);
             bots.push_back(b);
         }
@@ -284,7 +295,12 @@ struct Grid {
                                 plan.load(plan.turn(r, ahead), min(a.v, remaining)) < .70f;
                 bool towRun = front == rivals && plan.attack > .78f && gap < 16 && closing > .46f &&
                               surplus > .62f && remaining > b.speed * .975f;
-                if (obstruction || (entry > .67f && (exitRun || outBrake || towRun) && gap > 6)) {
+                // On a long straight a car at its limiter may hold up a faster
+                // rival once their speeds equalise. Pull out before losing the tow.
+                bool dragPass = front != rivals && plan.attack > .95f && gap < 24 &&
+                                a.v > plans[front].top * .97f && closing > -.1f &&
+                                advantage > 1.f && remaining > a.v + 1;
+                if (obstruction || (entry > .67f && (exitRun || outBrake || towRun || dragPass) && gap > 6)) {
                     float best = -100, sideChoice = 0;
                     for (float s : {-1.f, 1.f}) {
                         float lane = a.x + s * 2.98f + clamp(a.vx * .28f, -.65f, .65f);
@@ -347,6 +363,8 @@ struct Grid {
                     // pass may close the gap once the escape lane is clear.
                     drafting = max(drafting, slipstream(dist, span, b.speed));
                     float margin = 6.75f + b.speed * (.39f - .247f * plan.attack);
+                    if (j != rivals)
+                        margin -= b.speed * .042f * smooth((plan.attack - .96f) / .04f);
                     if (j == rivals)
                         margin -= plan.attack * (.36f + b.speed * .072f);
                     if (b.passing == j) {
@@ -388,7 +406,7 @@ struct Grid {
             // A compromised line loses corner speed. Do not penalise a
             // legitimate alternate line on a straight.
             limit *= 1 - .1f * sat(fabsf(k) * 75) * sat(fabsf(b.lane - path(b.d)) * .29f);
-            // Keep current shift timing and tow while using Build 9's pace.
+            // Apply the gear interruption and slipstream before imposing the planned speed.
             b.gearCut = max(0.f, b.gearCut - dt);
             if (b.gearCut <= 0) {
                 if (b.ratio < plan.gears && b.speed > plan.ratios[b.ratio - 1] * .97f) {

@@ -6,7 +6,7 @@
 int main() {
     Game g;
     // Sorted Stock flying-lap times (120 Hz ticks) from the Build 9 archive.
-    // Allow the current shift interruptions to cost up to 1% per driver.
+    // Every seat should now beat its previous benchmark with a tight spread.
     constexpr int reference[][rivals] = {
         {15651, 15709, 15767, 15804, 15825, 15862, 15922, 15959, 15980, 16017, 16079},
         {19266, 19335, 19406, 19452, 19476, 19521, 19594, 19641, 19664, 19711, 19787},
@@ -59,8 +59,9 @@ int main() {
             float spread = 100.f * (ticks.back() - ticks.front()) / ticks.front();
             printf("%s / %s / 11 flying laps %.3f to %.3f seconds, %.2f%% gap\n", cars[c].model, r.name,
                    ticks.front() / 120.f, ticks.back() / 120.f, spread);
+            assert(spread < .5f);
             for (int rank = 0; rank < rivals; ++rank)
-                assert(abs(ticks[rank] - reference[row][rank]) < reference[row][rank] * .01f);
+                assert(ticks[rank] < reference[row][rank]);
             ++row;
         }
 }

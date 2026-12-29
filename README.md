@@ -1,6 +1,12 @@
-# Kaze Motor Club 3.2 · Build 18 · Australia and world circuits
+# Kaze Motor Club 3.2 · Build 19 · Australia and world circuits
 
 An offline, single-player arcade racer for Apple silicon Macs on macOS 14 or later. The fictional region takes inspiration from coastal Victoria. Its 53.49 km of roads connect six routes. The game renders the cars, terrain and landmarks locally and blends recorded engines with synthesized mechanical sounds. The [landscape textures](assets/README.md) are bundled with the app.
+
+## Build 19
+
+All nine difficulties are faster. Rivals launch sooner, carry more speed through corners and accelerate earlier on exit. On Pro and Unbeatable, drivers follow more closely and pull out of the slipstream to pass when the car ahead reaches its top speed. The field runs more consistent laps on the higher settings.
+
+On Unbeatable, a single missed apex can cost the win. Try the 911 GT3 RS at Monza with Race Ghosting on to practise against the clock. The AI sets its pace before the start and gets no catch-up boost. Player handling, assists, speed limits and lap records are unchanged.
 
 ## Build 18
 

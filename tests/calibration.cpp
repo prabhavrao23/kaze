@@ -118,11 +118,12 @@ void corner(Game &g, int car, int track, float start, float end, float vIn, floa
         assert(from > 1.9f && to < -5);
 }
 
+enum class Run { Attack, LateBrake, MissApex, Lift, Cautious };
 struct Result {
     int place;
-    float time, wide;
+    float time, wide, rival;
 };
-Result competition(Game &g, int skill, bool late, bool cautious, float pace = 1.04f) {
+Result competition(Game &g, int skill, Run run) {
     g.mode = 1;
     g.car = RS;
     g.track = RouteCount + 2;
@@ -132,26 +133,32 @@ Result competition(Game &g, int skill, bool late, bool cautious, float pace = 1.
     g.countdown = 0;
     float wide = 0;
     const auto &r = g.route();
-    int n = 0;
-    for (; n < 120 * 170 && g.screen == Drive; n++) {
-        // Only change the timing of one brake application on the run to
-        // the measured right-hander at Monza. No direct position, velocity or heading changes.
-        bool delayed = late && g.progress > 2450 && g.progress < 2580;
-        pilot(g, cautious ? .97f : pace, .34f, delayed ? -1.15f : .033f);
-        if (g.progress > 2490 && g.progress < 2700) {
+    for (int n = 0; n < 120 * 170 && g.screen == Drive; ++n) {
+        // All attack runs use the same driver. Only change the pedals or
+        // the target line at the first chicane. No physics overrides.
+        bool chicane = g.progress > 550 && g.progress < 675;
+        pilot(g, run == Run::Cautious ? .97f : 1.34f, .34f,
+              chicane && run == Run::LateBrake ? -.42f : .033f,
+              chicane && run == Run::MissApex ? .35f : 1.f, run != Run::Cautious);
+        if (chicane && run == Run::Lift)
+            g.in.gas = 0;
+        if (g.progress > 550 && g.progress < 785) {
             float x = simd_dot(g.pos - r.at(g.progress), side(r.forward(g.progress)));
             wide = max(wide, fabsf(x - r.lateral(g.progress)));
         }
         g.tick(dt);
     }
     assert(g.screen == Results);
-    printf("Monza %s %s %.3fs P%d peak line error %.2fm\n", levels[skill],
-           pace > 1.1f ? "attack"
-           : late       ? "late"
-           : cautious ? "cautious"
-                      : "clean",
-           n * dt, g.place, wide);
-    return {g.place, n * dt, wide};
+    for (int i = 0; i < 500 && !g.fieldDone; ++i)
+        g.tick(dt);
+    assert(g.fieldDone);
+    float rival = 1e6f;
+    for (auto &b : g.bots)
+        rival = min(rival, b.timing.total);
+    const char *names[] = {"attack", "late brake", "miss apex", "lift", "cautious"};
+    printf("Monza %s %s %.3fs P%d, fastest rival %.3fs, chicane error %.2fm\n",
+           levels[skill], names[int(run)], g.elapsed, g.place, rival, wide);
+    return {g.place, g.elapsed, wide, rival};
 }
 
 int main() {
@@ -163,15 +170,16 @@ int main() {
     corner(g, Miata, RouteCount + 2, 2450, 2585, 93, 47, 65);
     corner(g, P1, RouteCount, 2360, 2480, 266, 252, 271);
     corner(g, P1, RouteCount + 1, 3520, 3690, 254, 192, 223);
-    auto fast = competition(g, 8, false, false);
-    auto late = competition(g, 8, true, false);
-    auto safe = competition(g, 8, false, true);
-    auto average = competition(g, 3, false, true);
-    // Build 9 requires a faster entry than the conservative line predicts.
-    auto attack = competition(g, 8, false, false, 1.28f);
-    assert(attack.place == 1 && attack.wide < .6f);
-    assert(fast.place > attack.place && fast.time > attack.time && fast.wide < .6f);
-    // Build 9 allows later braking. Measure the missed line independently of finishing position.
-    assert(late.wide > fast.wide + 3);
+    auto clean = competition(g, 8, Run::Attack);
+    assert(clean.place == 1 && clean.wide < 1.f && clean.rival - clean.time < .35f);
+    for (Run error : {Run::LateBrake, Run::MissApex, Run::Lift}) {
+        auto lap = competition(g, 8, error);
+        assert(lap.place > 1 && lap.time > clean.time);
+        assert(fabsf(lap.rival - clean.rival) < dt);
+        if (error != Run::Lift)
+            assert(lap.wide > clean.wide + 3);
+    }
+    auto safe = competition(g, 8, Run::Cautious);
+    auto average = competition(g, 3, Run::Cautious);
     assert(safe.place > 1 && average.place == 1 && fabsf(safe.time - average.time) < dt);
 }
